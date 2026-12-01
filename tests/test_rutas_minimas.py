@@ -8,7 +8,7 @@ from hypothesis import HealthCheck, given, settings, strategies as st
 # Importar desde src/ estando dentro de la carpeta tests/
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from src.ejercico_rutas_minimas import (
+from algorithms.ejercico_rutas_minimas import (
     NegativeCycleError,
     NegativeWeightError,
     bellman_ford,
