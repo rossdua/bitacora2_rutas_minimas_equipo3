@@ -1,21 +1,39 @@
-# Agente de Auditoría Algorítmica — Rutas Mínimas (`v0.1-parte1`)
+# Agente de Auditoría Algorítmica — Rutas Mínimas (`v1.0-final`)
 
-Prototipo del **Producto 1** para el **Proyecto Integrador** (Equipo 3 — Maestría en TI, UNEG). Audita implementaciones de **Dijkstra** (pesos no negativos) y **Bellman-Ford** (pesos reales y detección de ciclos negativos) mediante validación determinista, pruebas con `unittest` y `Hypothesis`, pruebas diferenciales contra `NetworkX` y pruebas de mutación.
+Proyecto Integrador (Grupo 3 — Maestría en TI, UNEG). Audita implementaciones de **Dijkstra** (pesos no negativos) y **Bellman-Ford** (pesos reales y detección de ciclos negativos) mediante un agente de auditoría algorítmica con validadores deterministas, pruebas con `pytest` y `Hypothesis`, contraste diferencial contra `NetworkX`, banco de mutantes y experimentación reproducible.
 
 ## Anatomía del agente
-- **Generador:** `mutants/mutants.py` (6 mutantes, incluyendo el mutante sutil `M1_BF_SUTIL_V_MENOS_2`) y escenarios en `agent/agente_auditoria.py`.
-- **Ejecutor:** `agent/agente_auditoria.py` y `tests/` en entorno local aislado (sin red ni credenciales externas).
-- **Evaluador:** `validators/validators.py` (`validar_ruta_y_relajacion` y `validar_ciclo_negativo`), pruebas unitarias, propiedades (`Hypothesis`) y contraste con `NetworkX`.
-- **Registro:** `logs/auditoria_log.jsonl`, `bitacora/bitacora_producto1.md`, `report/resumen_producto1.md` y etiqueta Git `v0.1-parte1`.
-- **Juicio humano:** El Equipo 3 revisa y valida los hallazgos; la decisión técnica no se delega a la IA.
+- **Generador:** `mutants/mutants.py` (6 mutantes, incluyendo el mutante sutil `M1_BF_SUTIL_V_MENOS_2`) y escenarios evolutivos en `agent/agente_auditoria.py` (Iteración 1 base + Iteración 2 adversa).
+- **Ejecutor:** `agent/agente_auditoria.py` y `tests/` en entorno local aislado (`red_habilitada: false`, `credenciales_externas: false`).
+- **Evaluador:** `validators/validators.py` (`validar_ruta_y_relajacion` y `validar_ciclo_negativo`), `pytest`, `Hypothesis` y pruebas diferenciales contra `NetworkX`.
+- **Registro:** `logs/auditoria_log.jsonl`, `bitacora/bitacora_consolidada.md`, `report/informe_tecnico.pdf` y etiqueta Git `v1.0-final`.
+- **Juicio humano:** A cargo del Equipo 3; ninguna decisión técnica se delega a la IA.
 
-## Entorno y nivel de IA
-- **Nivel de IA:** Ámbar (apoyo asistido revisado y verificado por el equipo).
-- **Entorno aislado:** Sí (sin red ni credenciales externas).
-- **Ambiente base:** Python 3.13.14 en Windows 10 (CPU 4 núcleos, 7.9 GB RAM).
+## Nivel de IA y entorno
+- **Disponibilidad de IA declarada:** **Nivel B** (asistencia de IA revisada, inspeccionada y verificada independientemente por el equipo).
+- **Semáforo de uso:** **Ámbar**.
+- **Entorno aislado:** Sí (sin red ni credenciales externas durante pruebas, agente y experimentos).
+- **Dependencias fijadas:** Ver `requirements.txt` (`pytest==9.2.0`, `hypothesis==6.170.27`, `networkx==3.7`, `matplotlib==3.11.2`).
 
-## Ejecución rápida
-Desde la raíz del proyecto:
-
+## Instalación y ejecución desde clon limpio
 ```bash
-python make_all.py
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/python make_all.py
+```
+
+El comando único `make_all.py` reproduce en secuencia:
+1. Suite completa de 26 pruebas con `pytest` (`unittest`, negativas, `Hypothesis` y diferenciales).
+2. Ciclo completo del agente de auditoría (2 iteraciones registradas en `logs/auditoria_log.jsonl`).
+3. Experimento reproducible en 3 familias de grafos (`experiments/resultados_crudos.csv`, `experiments/resumen_experimento.json` y `experiments/grafica_comparativa_familias.png`).
+
+## Estructura del repositorio
+- `agent/` — generador, ejecutor, ciclo de 2 iteraciones y criterio de parada.
+- `algorithms/` — implementaciones de referencia (`dijkstra`, `bellman_ford`, `reconstruir_ruta`).
+- `mutants/` — banco de 6 mutantes sembrados.
+- `validators/` — validadores deterministas y certificados.
+- `tests/` — suite `pytest` (unitarias, negativas, `Hypothesis` y diferenciales).
+- `experiments/` — scripts reproducibles, datos crudos y gráficas.
+- `logs/` — registro JSONL de iteraciones del agente.
+- `bitacora/` — avance Producto 1 y bitácora consolidada final.
+- `report/` — informe técnico PDF (`v1.0-final`).

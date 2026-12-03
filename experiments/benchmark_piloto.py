@@ -8,7 +8,7 @@ import matplotlib.pyplot as plt
 
 # Importar desde src/ estando dentro de experiments/
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
-from src.ejercico_rutas_minimas import bellman_ford, dijkstra
+from algorithms.ejercico_rutas_minimas import bellman_ford, dijkstra
 
 
 def obtener_entorno() -> str:

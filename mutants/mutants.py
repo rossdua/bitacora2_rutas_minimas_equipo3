@@ -30,6 +30,10 @@ def mutante_1_bf_sutil_v_menos_2(grafo: GrafoRed, origen: Any):
             if dist[u] != float("inf") and dist[u] + w < dist[v]:
                 dist[v] = dist[u] + w
                 prev[v] = u
+
+    for u, v, w in aristas:
+        if dist[u] != float("inf") and dist[u] + w < dist[v]:
+            raise NegativeCycleError("Ciclo negativo detectado.")
     return dist, prev
 
 
@@ -94,7 +98,12 @@ def mutante_5_dijkstra_permite_negativos(grafo: GrafoRed, origen: Any):
 
     dist[origen] = 0.0
     cola = [(0.0, origen)]
+    pasos = 0
+    max_pasos = max(100, (len(vertices) + 1) ** 2 * 4)
     while cola:
+        pasos += 1
+        if pasos > max_pasos:
+            raise RuntimeError("Bucle infinito en Dijkstra mutado al procesar ciclo negativo.")
         d_actual, u = heapq.heappop(cola)
         if d_actual > dist[u]:
             continue

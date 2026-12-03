@@ -14,7 +14,7 @@ if RAIZ not in sys.path:
     sys.path.insert(0, RAIZ)
 
 from agent.agente_auditoria import ejecutar_ciclo  # noqa: E402
-from algorithms.ejercico_rutas_minimas import bellman_ford  # noqa: E402
+from algorithms.ejercico_rutas_minimas import bellman_ford, dijkstra  # noqa: E402
 from mutants.mutants import MUTANTES  # noqa: E402
 from validators.validators import validar_ciclo_negativo, validar_ruta_y_relajacion  # noqa: E402
 
@@ -135,15 +135,78 @@ class TestAuditoriaMutantes(unittest.TestCase):
             else:
                 self.assertAlmostEqual(d_val, dist_nx[u], places=5)
 
-    # --- Mutantes y ciclo del agente ---
+    # --- Casos límite adicionales (pesos cero, ciclo suma cero, ciclo negativo inalcanzable) ---
+
+    def test_limite_pesos_cero_dijkstra_y_bf(self):
+        grafo_cero = {"A": {"B": 0.0}, "B": {"C": 0.0}, "C": {}}
+        for fn in (dijkstra, bellman_ford):
+            dist, prev = fn(grafo_cero, "A")
+            ok, msg = validar_ruta_y_relajacion(grafo_cero, "A", dist, prev)
+            self.assertTrue(ok, msg=msg)
+            self.assertEqual(dist["C"], 0.0)
+
+    def test_limite_ciclo_suma_cero_no_es_negativo(self):
+        grafo = {"A": {"B": 2.0}, "B": {"A": -2.0, "C": 1.0}, "C": {}}
+        dist, prev = bellman_ford(grafo, "A")
+        ok, msg = validar_ruta_y_relajacion(grafo, "A", dist, prev)
+        self.assertTrue(ok, msg=msg)
+        self.assertEqual(dist["C"], 3.0)
+
+    def test_limite_ciclo_negativo_inalcanzable_desde_origen(self):
+        """Condición declarada: Bellman-Ford desde 'A' no alcanza ciclos en componente desconectado."""
+        grafo = {
+            "A": {"B": 3.0},
+            "B": {},
+            "X": {"Y": -5.0},
+            "Y": {"X": 1.0},
+        }
+        dist, prev = bellman_ford(grafo, "A")
+        ok, msg = validar_ruta_y_relajacion(grafo, "A", dist, prev)
+        self.assertTrue(ok, msg=msg)
+        self.assertEqual(dist["X"], float("inf"))
+
+    @st.composite
+    def grafo_con_ciclos_no_negativos(draw):
+        n = draw(st.integers(min_value=2, max_value=10))
+        nodos = [f"C{i}" for i in range(n)]
+        grafo = {u: {} for u in nodos}
+        for u in nodos:
+            for v in nodos:
+                if u != v and draw(st.booleans()):
+                    grafo[u][v] = draw(
+                        st.floats(min_value=0.0, max_value=25.0, allow_nan=False, allow_infinity=False)
+                    )
+        return grafo, nodos[0]
+
+    @settings(suppress_health_check=[HealthCheck.too_slow], deadline=None)
+    @given(grafo_con_ciclos_no_negativos())
+    def test_propiedad_dijkstra_y_bf_en_grafos_con_ciclos(self, datos):
+        grafo, origen = datos
+        dist_dj, prev_dj = dijkstra(grafo, origen)
+        dist_bf, prev_bf = bellman_ford(grafo, origen)
+        ok_dj, msg_dj = validar_ruta_y_relajacion(grafo, origen, dist_dj, prev_dj)
+        ok_bf, msg_bf = validar_ruta_y_relajacion(grafo, origen, dist_bf, prev_bf)
+        self.assertTrue(ok_dj, msg=msg_dj)
+        self.assertTrue(ok_bf, msg=msg_bf)
+        for u in dist_dj:
+            if dist_dj[u] == float("inf"):
+                self.assertEqual(dist_bf[u], float("inf"))
+            else:
+                self.assertAlmostEqual(dist_dj[u], dist_bf[u], places=5)
+
+    # --- Mutantes y ciclo del agente (2 iteraciones) ---
 
     def test_todos_los_mutantes_detectados_en_ciclo(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             log_temp = os.path.join(tmpdir, "log_test.jsonl")
             res = ejecutar_ciclo(ruta_log=log_temp)
+            self.assertEqual(len(res["iteraciones"]), 2)
+            self.assertEqual(res["iteraciones"][0]["mutantes"]["fn"], 1)
             self.assertEqual(res["mutantes"]["total"], len(MUTANTES))
             self.assertEqual(res["mutantes"]["vp"], len(MUTANTES))
+            self.assertEqual(res["mutantes"]["fp"], 0)
             self.assertEqual(res["mutantes"]["fn"], 0)
+            self.assertTrue(res["parada_alcanzada"])
             self.assertTrue(os.path.exists(log_temp))
 
 
