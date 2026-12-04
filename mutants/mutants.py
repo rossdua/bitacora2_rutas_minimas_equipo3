@@ -30,10 +30,6 @@ def mutante_1_bf_sutil_v_menos_2(grafo: GrafoRed, origen: Any):
             if dist[u] != float("inf") and dist[u] + w < dist[v]:
                 dist[v] = dist[u] + w
                 prev[v] = u
-
-    for u, v, w in aristas:
-        if dist[u] != float("inf") and dist[u] + w < dist[v]:
-            raise NegativeCycleError("Ciclo negativo detectado.")
     return dist, prev
 
 
