@@ -3,10 +3,10 @@
 ## 1. Identificación y trazabilidad
 - **Identificador:** `AYDA-G3-RUTAS-MINIMAS-V1.0`
 - **Línea / Algoritmos:** Rutas mínimas — **Dijkstra** (pesos `>= 0`, $O((V+E)\log V)$) y **Bellman-Ford** (pesos reales y detección de ciclos negativos alcanzables, $O(V \cdot E)$).
-- **Repositorio y etiquetas:** Rama `agente-v0.1` -> consolidación `v1.0-final` (incluye avance previo `v0.1-parte1` del 1 de diciembre de 2026).
+- **Repositorio y etiquetas:** Rama `agente-v0.2` -> consolidación `v1.0-final` (incluye avance previo `v0.1-parte1` del 1 de diciembre de 2026).
 - **Comando único reproducible:** `python make_all.py` (ejecuta `pytest -v`, `agent/agente_auditoria.py` y `experiments/experimento_completo.py`).
-- **Python y dependencias fijadas:** Python `3.14.8` (Linux `7.2.15-1-omarchy`, CPU `x86_64`, 4 núcleos); `pytest==9.2.0`, `hypothesis==6.170.27`, `networkx==3.7`, `matplotlib==3.11.2`. (Medición piloto previa del 1 de diciembre en Windows 10, Python `3.13.14`, 4 núcleos, 7.9 GB RAM).
-- **Disponibilidad de IA y semáforo:** **Nivel B** · Semáforo **Ámbar** en generación de código auxiliar, pruebas y estructuración documental; todo código fue inspeccionado y verificado por el Equipo 3 en entorno aislado (`red_habilitada: false`, `credenciales_externas: false`).
+- **Python y dependencias fijadas:** Python `3.13.17` (`Windows 10`, CPU `Intel64 Family 6 Model 23 Stepping 10, GenuineIntel`, 2 núcleos); `pytest==9.2.0`, `hypothesis==6.170.27`, `networkx==3.7`, `matplotlib==3.11.2`, `numpy==2.2.6`. (Medición piloto previa del 1 de diciembre en Windows 10, Python `3.13.14`, 4 núcleos, 7.9 GB RAM).
+- **Disponibilidad de IA y semáforo:** **Nivel B** · Semáforo **Ámbar** en generación de código auxiliar, pruebas y estructuración documental (ver `logs/registro_ia.md`); todo código fue inspeccionado y verificado por el Equipo 3 en entorno aislado (`red_habilitada: false`, `credenciales_externas: false`).
 
 ---
 
@@ -56,7 +56,21 @@
 - **Configuración:** Semilla base `2026`, `11` repeticiones por punto con `time.perf_counter()` tras warm-up, reportando **mediana** y **rango intercuartílico (IQR)**.
 - **Datos crudos y gráfica:** `experiments/resultados_crudos.csv`, `experiments/resumen_experimento.json` y `experiments/grafica_comparativa_familias.png`.
 - **Resultados destacados (`|V|=800`):**
-  - *Aleatoria dispersa* (`|E|=3200`): Dijkstra `1.8077 ms` (IQR `0.2068`) vs Bellman-Ford `4.8832 ms` (IQR `0.1670`).
-  - *Estructurada rejilla* (`|V|=784, |E|=1762`): Dijkstra `1.3846 ms` (IQR `0.1043`) vs Bellman-Ford `1.6443 ms` (IQR `0.0642`).
-  - *Adversa cadena inversa* (`|V|=800, |E|=1198`): Dijkstra `1.6211 ms` (IQR `0.1887`) vs Bellman-Ford `183.7735 ms` (IQR `2.1705`).
-- **Limitaciones y conclusión respaldada:** La parada temprana oculta el costo cuadrático de Bellman-Ford en grafos aleatorios o topológicamente ordenados; solo la familia adversa evidencia el peor caso $O(V \cdot E)$. No se debe extrapolar la velocidad observada en grafos dispersos al peor caso general.
+  - *Aleatoria dispersa* (`|E|=3200`): Dijkstra `3.4908 ms` (IQR `0.0613`) vs Bellman-Ford `12.6762 ms` (IQR `0.0848`) (`3.63x`).
+  - *Estructurada rejilla* (`|V|=784, |E|=1762`): Dijkstra `2.7188 ms` (IQR `0.0497`) vs Bellman-Ford `4.1474 ms` (IQR `0.1950`) (`1.53x`).
+  - *Adversa cadena inversa* (`|V|=800, |E|=1198`): Dijkstra `2.9358 ms` (IQR `0.0156`) vs Bellman-Ford `491.4683 ms` (IQR `12.3297`) (`167.41x`).
+- **Limitaciones y conclusión respaldada:** La parada temprana oculta el costo cuadrático de Bellman-Ford en grafos aleatorios o topológicamente ordenados; solo la familia adversa evidencia el peor caso $O(V \cdot E)$. No se debe extrapolar la velocidad observada en grafos dispersos al peor caso general ni generalizar constantes entre distintos procesadores.
+
+---
+
+## 7. Evidencia de contribución individual y registro de IA
+- **Registro de prompts y supervisión:** Ver `logs/registro_ia.md` (prompts guía de Nivel B / Ámbar, criterios aceptados y correcciones humanas).
+- **Distribución de roles en el Equipo 3** *(completar nombres antes de entregar si se requiere listado nominal)*:
+
+| Rol asignado (Guía del Proyecto) | Responsable / Evidencia en repositorio | Contribución principal |
+| :--- | :--- | :--- |
+| **1. Arquitecto del agente** | `agent/agente_auditoria.py`, `make_all.py` (commits `77fffab`, `4a55252`) | Diseño del ciclo de 2 iteraciones, entorno aislado y criterio de parada. |
+| **2. Responsable de algoritmos y validadores** | `algorithms/ejercico_rutas_minimas.py`, `validators/validators.py` (commit `dbc8541`) | Implementación de Dijkstra/Bellman-Ford y validadores deterministas de relajación y ciclos. |
+| **3. Responsable de pruebas y mutantes** | `mutants/mutants.py`, `tests/` (26 pruebas `pytest`, `Hypothesis`, `NetworkX`) | Banco de 6 mutantes (incluyendo `M1_BF_SUTIL_V_MENOS_2`), 9 pruebas negativas y contraste diferencial. |
+| **4. Responsable de experimentos** | `experiments/experimento_completo.py`, CSV/JSON/PNG | Diseño de las 3 familias de grafos, 11 repeticiones, mediana/IQR y análisis de límites. |
+| **5. Responsable de trazabilidad, IA e interfaz** | `logs/`, `bitacora/`, `report/`, `ui/` (`DionnerFigueras`, `rossdua`) | Bitácora consolidada, registro de prompts (`logs/registro_ia.md`), informe PDF y dashboard visual offline. |

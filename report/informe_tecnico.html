@@ -60,7 +60,7 @@
   <tr><td><strong>Generador</strong></td><td><code>mutants/mutants.py</code> y <code>_escenarios_iteracion_1/2</code></td><td>Propone 6 mutantes sembrados (incluyendo el sutil <code>M1_BF_SUTIL_V_MENOS_2</code>) y escenarios progresivos (base y adverso).</td></tr>
   <tr><td><strong>Ejecutor</strong></td><td><code>agente_auditoria.py</code> y <code>make_all.py</code></td><td>Ejecuta código y pruebas localmente en entorno aislado sin red ni credenciales externas.</td></tr>
   <tr><td><strong>Evaluador</strong></td><td><code>validators/validators.py</code> + <code>tests/</code></td><td>Verifica determinísticamente relajación, reconstrucción de rutas, suma de pesos, desconexión y ciclos negativos; contrasta con <code>NetworkX</code> y <code>Hypothesis</code>.</td></tr>
-  <tr><td><strong>Registro</strong></td><td><code>logs/auditoria_log.jsonl</code>, <code>bitacora/</code>, Git</td><td>Almacena iteraciones, semillas, entorno, comandos, nivel de IA (B / Ámbar) y etiqueta <code>v1.0-final</code>.</td></tr>
+  <tr><td><strong>Registro</strong></td><td><code>logs/auditoria_log.jsonl</code>, <code>logs/registro_ia.md</code>, <code>bitacora/</code>, Git</td><td>Almacena iteraciones, prompts guía, semillas, entorno, comandos, nivel de IA (B / Ámbar) y etiqueta <code>v1.0-final</code>.</td></tr>
   <tr><td><strong>Juicio humano</strong></td><td>Equipo 3 (<code>delegado_a_ia: false</code>)</td><td>Interpreta fallos, refuta hipótesis iniciales insuficientes y valida conclusiones sin delegar decisiones a la IA.</td></tr>
 </table>
 
@@ -100,19 +100,19 @@
 
 <h2>6. Estudio experimental reproducible y límites</h2>
 <p>
-  Ejecutado mediante <code>experiments/experimento_completo.py</code> (semilla base <code>2026</code>, <code>11</code> repeticiones tras warm-up, Python <code>3.14.8</code> en Linux <code>7.2.15-1-omarchy</code>, <code>x86_64</code>, 4 núcleos). Se reporta <strong>mediana</strong> y <strong>dispersión (IQR = Q3 - Q1)</strong> en tres familias de grafos:
+  Ejecutado mediante <code>experiments/experimento_completo.py</code> (semilla base <code>2026</code>, <code>11</code> repeticiones tras warm-up, Python <code>3.13.17</code> en <code>Windows 10</code>, CPU <code>Intel64 Family 6 Model 23 Stepping 10</code>, 2 núcleos). Se reporta <strong>mediana</strong> y <strong>dispersión (IQR = Q3 - Q1)</strong> en tres familias de grafos:
 </p>
 
 <table>
   <tr><th>Familia</th><th>Tamaño (|V|, |E|)</th><th>Dijkstra Mediana (IQR)</th><th>Bellman-Ford Mediana (IQR)</th><th>Razón BF / DJ</th></tr>
-  <tr><td>Aleatoria dispersa</td><td>(50, 200)</td><td>0.1003 ms (0.0256)</td><td>0.2108 ms (0.0431)</td><td>2.10x</td></tr>
-  <tr><td>Aleatoria dispersa</td><td>(300, 1200)</td><td>0.6275 ms (0.0482)</td><td>1.9496 ms (0.2745)</td><td>3.11x</td></tr>
-  <tr><td>Aleatoria dispersa</td><td>(800, 3200)</td><td>1.8077 ms (0.2068)</td><td>4.8832 ms (0.1670)</td><td>2.70x</td></tr>
-  <tr><td>Estructurada (rejilla 2D)</td><td>(49, 93)</td><td>0.0669 ms (0.0027)</td><td>0.0847 ms (0.0364)</td><td>1.27x</td></tr>
-  <tr><td>Estructurada (rejilla 2D)</td><td>(784, 1762)</td><td>1.3846 ms (0.1043)</td><td>1.6443 ms (0.0642)</td><td>1.19x</td></tr>
-  <tr><td>Adversa BF (cadena inversa)</td><td>(50, 73)</td><td>0.0866 ms (0.0272)</td><td>0.7292 ms (0.0679)</td><td>8.42x</td></tr>
-  <tr><td>Adversa BF (cadena inversa)</td><td>(300, 448)</td><td>0.5817 ms (0.0683)</td><td>26.0635 ms (1.4442)</td><td>44.81x</td></tr>
-  <tr><td>Adversa BF (cadena inversa)</td><td>(800, 1198)</td><td>1.6211 ms (0.1887)</td><td>183.7735 ms (2.1705)</td><td><strong>113.36x</strong></td></tr>
+  <tr><td>Aleatoria dispersa</td><td>(50, 200)</td><td>0.1915 ms (0.0017)</td><td>0.4938 ms (0.0033)</td><td>2.58x</td></tr>
+  <tr><td>Aleatoria dispersa</td><td>(300, 1200)</td><td>1.2074 ms (0.0060)</td><td>4.7265 ms (0.0509)</td><td>3.91x</td></tr>
+  <tr><td>Aleatoria dispersa</td><td>(800, 3200)</td><td>3.4908 ms (0.0613)</td><td>12.6762 ms (0.0848)</td><td>3.63x</td></tr>
+  <tr><td>Estructurada (rejilla 2D)</td><td>(49, 93)</td><td>0.1483 ms (0.0011)</td><td>0.2264 ms (0.0012)</td><td>1.53x</td></tr>
+  <tr><td>Estructurada (rejilla 2D)</td><td>(784, 1762)</td><td>2.7188 ms (0.0497)</td><td>4.1474 ms (0.1950)</td><td>1.53x</td></tr>
+  <tr><td>Adversa BF (cadena inversa)</td><td>(50, 73)</td><td>0.1652 ms (0.0019)</td><td>1.8835 ms (0.0084)</td><td>11.40x</td></tr>
+  <tr><td>Adversa BF (cadena inversa)</td><td>(300, 448)</td><td>1.0646 ms (0.0787)</td><td>69.8719 ms (4.4421)</td><td>65.63x</td></tr>
+  <tr><td>Adversa BF (cadena inversa)</td><td>(800, 1198)</td><td>2.9358 ms (0.0156)</td><td>491.4683 ms (12.3297)</td><td><strong>167.41x</strong></td></tr>
 </table>
 
 <div class="img-wrap">
@@ -121,7 +121,7 @@
 </div>
 
 <p>
-  <strong>Qué demuestran y qué NO permiten concluir los experimentos:</strong> Demuestran que la optimización de parada temprana hace que Bellman-Ford escale casi linealmente en rejillas y grafos aleatorios dispersos, pero que ante el orden adverso de aristas emerge su complejidad cuadrática <em>O(|V|&middot;|E|)</em> (~183.8 ms frente a ~1.6 ms de Dijkstra en |V|=800). <strong>No permiten concluir</strong> cotas asintóticas universales más allá de |V|=800 ni generalizar constantes de tiempo entre arquitecturas distintas o implementaciones en lenguajes compilados.
+  <strong>Qué demuestran y qué NO permiten concluir los experimentos:</strong> Demuestran que la optimización de parada temprana hace que Bellman-Ford escale casi linealmente en rejillas y grafos aleatorios dispersos, pero que ante el orden adverso de aristas emerge su complejidad cuadrática <em>O(|V|&middot;|E|)</em> (~491.5 ms frente a ~2.9 ms de Dijkstra en |V|=800). <strong>No permiten concluir</strong> cotas asintóticas universales más allá de |V|=800 ni generalizar constantes de tiempo entre arquitecturas distintas o implementaciones en lenguajes compilados.
 </p>
 
 <h2>7. Análisis crítico vinculado a la Unidad 5</h2>

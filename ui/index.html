@@ -3,243 +3,990 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Agente de Auditoría Algorítmica — Grupo 3</title>
+  <title>RutaÓptima — Agente Auditor de Algoritmos de Rutas Mínimas</title>
   <style>
     :root {
-      --bg: #0b1220;
-      --card: #121b2e;
-      --border: #233252;
-      --text: #e2e8f0;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --ok: #22c55e;
-      --warn: #f59e0b;
-      --bad: #ef4444;
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #cbd5e1;
+      --border-soft: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --primary-soft: #eff6ff;
+      --accent: #0284c7;
+      --ok: #15803d;
+      --ok-bg: #dcfce7;
+      --ok-border: #86efac;
+      --warn: #b45309;
+      --warn-bg: #fef3c7;
+      --warn-border: #fcd34d;
+      --bad: #b91c1c;
+      --bad-bg: #fee2e2;
+      --bad-border: #fca5a5;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
     }
+
     * { box-sizing: border-box; }
+
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.45;
+      line-height: 1.5;
     }
+
     header {
-      background: #0f172a;
+      background: linear-gradient(135deg, #ffffff 0%, #eff6ff 100%);
       border-bottom: 1px solid var(--border);
-      padding: 14px 24px;
+      padding: 18px 24px;
+      box-shadow: var(--shadow);
+    }
+
+    .header-inner {
+      max-width: 1340px;
+      margin: 0 auto;
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 10px;
+      gap: 16px;
     }
-    header h1 { margin: 0; font-size: 1.15rem; color: var(--accent); }
-    .badges { display: flex; gap: 8px; flex-wrap: wrap; }
-    .badge {
-      font-size: 0.78rem;
-      padding: 4px 10px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--card);
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
     }
-    .badge.ambar { border-color: var(--warn); color: #fcd34d; }
-    .badge.ok { border-color: var(--ok); color: #86efac; }
-    main { max-width: 1240px; margin: 0 auto; padding: 18px 20px 40px; }
-    .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
-    .tab-btn {
-      background: var(--card);
-      color: var(--text);
-      border: 1px solid var(--border);
-      padding: 8px 16px;
-      border-radius: 8px;
-      cursor: pointer;
-      font-weight: 600;
-    }
-    .tab-btn.active { background: #1e3a5f; border-color: var(--accent); color: #fff; }
-    .panel { display: none; }
-    .panel.active { display: block; }
-    .grid-2 { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; }
-    @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
+
+    .brand-logo {
+      width: 46px;
+      height: 46px;
       border-radius: 12px;
-      padding: 16px;
-      margin-bottom: 16px;
+      background: linear-gradient(135deg, #1d4ed8, #0284c7);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1.15rem;
+      box-shadow: 0 4px 10px rgba(29, 78, 216, 0.25);
+      flex-shrink: 0;
     }
-    .card h2 { margin: 0 0 10px; font-size: 1rem; color: var(--accent); }
-    .controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; margin-bottom: 12px; }
-    label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
-    select, button.primary {
-      background: #0f172a;
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.38rem;
+      font-weight: 800;
       color: var(--text);
+      letter-spacing: -0.02em;
+    }
+
+    .brand h1 span { color: var(--primary); }
+
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 0.88rem;
+      color: var(--muted);
+      max-width: 720px;
+    }
+
+    .value-pills {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .value-pill {
+      background: var(--surface);
       border: 1px solid var(--border);
-      padding: 8px 12px;
-      border-radius: 8px;
-      font-size: 0.9rem;
-    }
-    button.primary {
-      background: #0284c7;
-      border-color: #38bdf8;
-      color: #fff;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    button.primary:hover { background: #0369a1; }
-    svg#grafo-svg {
-      width: 100%;
-      height: 360px;
-      background: #0a101d;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-    }
-    .verdict-box {
-      padding: 12px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: #0f172a;
-      margin-bottom: 12px;
-    }
-    .verdict-box.vp { border-color: var(--bad); background: rgba(239, 68, 68, 0.1); }
-    .verdict-box.ok { border-color: var(--ok); background: rgba(34, 197, 94, 0.1); }
-    .verdict-box.fn { border-color: var(--warn); background: rgba(245, 158, 11, 0.1); }
-    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
-    th, td { border-bottom: 1px solid var(--border); padding: 7px 8px; text-align: left; }
-    th { color: var(--muted); font-weight: 600; }
-    .pill {
-      display: inline-block;
-      padding: 2px 8px;
+      color: var(--text);
+      padding: 6px 12px;
       border-radius: 999px;
-      font-size: 0.75rem;
+      font-size: 0.78rem;
       font-weight: 700;
     }
-    .pill.vp { background: rgba(34, 197, 94, 0.2); color: #86efac; }
-    .pill.fn { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+
+    .value-pill.ok {
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+      color: var(--ok);
+    }
+
+    main {
+      max-width: 1340px;
+      margin: 0 auto;
+      padding: 20px 24px 44px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .tabs-left {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 10px 16px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 0.88rem;
+      transition: all 0.15s ease;
+      box-shadow: var(--shadow);
+    }
+
+    .tab-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .live-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--ok);
+      background: var(--ok-bg);
+      border: 1px solid var(--ok-border);
+      padding: 5px 12px;
+      border-radius: 999px;
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--ok);
+    }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .layout-sim {
+      display: grid;
+      grid-template-columns: 1.02fr 1.28fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 1000px) {
+      .layout-sim, .grid-2 { grid-template-columns: 1fr; }
+      .grid-4 { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 600px) {
+      .grid-4 { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .card h2 {
+      margin: 0 0 10px;
+      font-size: 1.04rem;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .section-sub {
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin: -4px 0 12px;
+    }
+
+    .preset-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .preset-btn {
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .preset-btn.active {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .route-selectors {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr 95px;
+      gap: 10px;
+      align-items: end;
+      margin-bottom: 12px;
+      background: var(--surface-alt);
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-soft);
+    }
+
+    @media (max-width: 640px) {
+      .route-selectors { grid-template-columns: 1fr; }
+    }
+
+    label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    select, input, textarea {
+      width: 100%;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-family: inherit;
+    }
+
+    select:focus, input:focus, textarea:focus {
+      outline: 2px solid rgba(29, 78, 216, 0.25);
+      border-color: var(--primary);
+    }
+
+    button.primary {
+      background: var(--primary);
+      border: 1px solid var(--primary);
+      color: #ffffff;
+      padding: 9px 15px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button.primary:hover { background: var(--primary-hover); }
+
+    button.secondary {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button.secondary:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .calc-bar {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .btn-calc-main {
+      background: linear-gradient(135deg, #1d4ed8, #0284c7);
+      border: none;
+      color: #ffffff;
+      padding: 11px 18px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(29, 78, 216, 0.25);
+    }
+
+    .btn-calc-main:hover { filter: brightness(1.06); }
+
+    .mode-switch {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--surface-alt);
+    }
+
+    .mode-switch button {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 5px 11px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .mode-switch button.active {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .edge-list {
+      max-height: 245px;
+      overflow-y: auto;
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      background: var(--surface-alt);
+      padding: 8px;
+    }
+
+    .edge-row {
+      display: grid;
+      grid-template-columns: 1fr 22px 1fr 88px 32px;
+      gap: 6px;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .edge-row:last-child { margin-bottom: 0; }
+    .edge-arrow { text-align: center; color: var(--muted); font-weight: 800; }
+
+    .btn-icon {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--bad);
+      border-radius: 6px;
+      height: 34px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .btn-icon:hover { background: var(--bad-bg); border-color: var(--bad-border); }
+
+    .add-edge-box {
+      display: grid;
+      grid-template-columns: 1fr 1fr 90px auto;
+      gap: 8px;
+      align-items: end;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .hero-result {
+      border-radius: 12px;
+      padding: 16px;
+      border: 1px solid var(--ok-border);
+      background: linear-gradient(135deg, #f0fdf4 0%, #eff6ff 100%);
+      margin-bottom: 16px;
+    }
+
+    .hero-result.warn { border-color: var(--warn-border); background: var(--warn-bg); }
+    .hero-result.bad { border-color: var(--bad-border); background: var(--bad-bg); }
+
+    .hero-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .hero-label {
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .hero-path {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--text);
+      margin: 4px 0;
+    }
+
+    .hero-metric { text-align: right; }
+    .hero-cost { font-size: 1.7rem; font-weight: 900; color: var(--primary); line-height: 1.1; }
+    .hero-meta { font-size: 0.82rem; color: var(--muted); font-weight: 600; }
+
+    .decision-banner {
+      margin-top: 10px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid var(--border);
+      font-size: 0.85rem;
+      color: var(--text);
+    }
+
+    .legs-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(15, 23, 42, 0.08);
+    }
+
+    .leg-chip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .leg-chip strong { color: var(--primary); }
+
+    .svg-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    svg.grafo-canvas {
+      width: 100%;
+      height: 320px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      display: block;
+    }
+
+    .legend {
+      display: flex;
+      gap: 12px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 8px;
+      flex-wrap: wrap;
+      font-weight: 500;
+    }
+
+    .dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-right: 5px;
+      vertical-align: middle;
+    }
+
+    .trace-controls {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .trace-controls select { width: auto; padding: 6px 10px; font-size: 0.82rem; }
+
+    .step-now {
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: var(--surface-alt);
+      padding: 12px 14px;
+    }
+
+    .step-now.mejora { border-color: var(--ok-border); background: #f0fdf4; }
+    .step-now.info { border-color: #93c5fd; background: #eff6ff; }
+    .step-now.sin_cambio { border-color: var(--border); background: #f8fafc; }
+    .step-now.final { border-color: #60a5fa; background: linear-gradient(135deg, #eff6ff, #f0fdf4); }
+    .step-now.alerta { border-color: var(--bad-border); background: var(--bad-bg); }
+
+    .step-now-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 4px;
+    }
+
+    .step-now-title { font-weight: 800; font-size: 0.94rem; color: var(--text); }
+    .step-now-desc { font-size: 0.86rem; color: var(--text); margin: 4px 0 8px; }
+
+    .dist-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    .dist-chip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 3px 8px;
+      font-size: 0.78rem;
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .dist-chip.activo { border-color: #d97706; background: #fef3c7; color: #92400e; }
+
+    .trace-log {
+      position: relative;
+      max-height: 220px;
+      overflow-y: auto;
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      background: var(--surface-alt);
+    }
+
+    .trace-item {
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border-soft);
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 0.82rem;
+    }
+
+    .trace-item:last-child { border-bottom: none; }
+    .trace-item:hover { background: #f1f5f9; }
+    .trace-item.active { background: #dbeafe; font-weight: 600; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 640px) { .kpi-grid { grid-template-columns: 1fr; } }
+
+    .kpi-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .kpi-box .k-title { font-size: 0.75rem; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+    .kpi-box .k-val { font-size: 1.08rem; font-weight: 800; color: var(--text); margin-top: 3px; }
+    .kpi-box .k-sub { font-size: 0.78rem; color: var(--ok); font-weight: 600; margin-top: 2px; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+
+    th, td {
+      border-bottom: 1px solid var(--border-soft);
+      padding: 8px 10px;
+      text-align: left;
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 700;
+      background: var(--surface-alt);
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    tr.row-selected { background: var(--primary-soft); }
+
+    .pill {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+
+    .pill.ok { background: var(--ok-bg); color: var(--ok); border: 1px solid var(--ok-border); }
+    .pill.warn { background: var(--warn-bg); color: var(--warn); border: 1px solid var(--warn-border); }
+    .pill.bad { background: var(--bad-bg); color: var(--bad); border: 1px solid var(--bad-border); }
+
+    .verdict-box {
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      margin-bottom: 8px;
+      font-size: 0.85rem;
+    }
+
+    .verdict-box.ok { border-color: var(--ok-border); background: #f0fdf4; }
+    .verdict-box.bad { border-color: var(--bad-border); background: var(--bad-bg); }
+    .verdict-box.warn { border-color: var(--warn-border); background: var(--warn-bg); }
+
+    .cert-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      gap: 8px;
+    }
+
+    .cert-item {
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-soft);
+      background: var(--surface-alt);
+      font-size: 0.84rem;
+    }
+
+    .cert-item.ok { border-color: var(--ok-border); background: #f0fdf4; }
+    .cert-item.bad { border-color: var(--bad-border); background: var(--bad-bg); }
+
+    .error-msg {
+      color: var(--bad);
+      background: var(--bad-bg);
+      border: 1px solid var(--bad-border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      margin-top: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      display: none;
+    }
+
     pre {
-      background: #0a101d;
+      background: var(--surface-alt);
+      color: var(--text);
       border: 1px solid var(--border);
       padding: 12px;
       border-radius: 8px;
       overflow-x: auto;
       font-size: 0.8rem;
-      max-height: 360px;
+      max-height: 300px;
     }
-    .legend { display: flex; gap: 14px; font-size: 0.78rem; color: var(--muted); margin-top: 8px; flex-wrap: wrap; }
-    .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; }
+
+    .controls-inline {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: end;
+      margin-bottom: 12px;
+    }
+    .controls-inline > div { min-width: 220px; flex: 1; }
   </style>
 </head>
 <body>
   <header>
-    <h1>Agente de Auditoría Algorítmica — Grupo 3 (Dijkstra y Bellman-Ford)</h1>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-logo">RÓ</div>
+        <div>
+          <h1><span>RutaÓptima</span> — Agente de IA Auditor de Rutas Mínimas</h1>
+          <p>Audita implementaciones de Dijkstra y Bellman-Ford: calcula rutas óptimas, demuestra su validez matemática, detecta implementaciones defectuosas y genera evidencia reproducible para decisiones empresariales.</p>
+        </div>
+      </div>
+      <div class="value-pills">
+        <span class="value-pill ok">Meta 6/6 Defectos → Logrado: 6/6</span>
+        <span class="value-pill ok">0 FP · 0 FN</span>
+        <span class="value-pill">26/26 Pruebas Deterministas</span>
+        <span class="value-pill">Contraste NetworkX 100%</span>
+      </div>
+    </div>
   </header>
 
   <main>
     <div class="tabs">
-      <button class="tab-btn active" onclick="abrirTab('simulador', this)">1. Auditoría Visual en Vivo</button>
-      <button class="tab-btn" onclick="abrirTab('libre', this)">2. Grafo Personalizado en Tiempo Real</button>
-      <button class="tab-btn" onclick="abrirTab('ciclo', this)">3. Ciclo de 2 Iteraciones y Matriz</button>
-      <button class="tab-btn" onclick="abrirTab('pruebas', this)">4. Pruebas (pytest) y Experimentos</button>
+      <div class="tabs-left">
+        <button class="tab-btn active" onclick="abrirTab('libre', this)">1. Cálculo de Rutas y Prueba Matemática</button>
+        <button class="tab-btn" onclick="abrirTab('defectos', this)">2. Auditoría de Defectos (Mutantes y Ciclo)</button>
+        <button class="tab-btn" onclick="abrirTab('pruebas', this)">3. Reproducibilidad y Uso Empresarial</button>
+      </div>
+      <div id="live-status" class="live-indicator">
+        <span class="live-dot"></span>
+        <span id="live-status-txt">Sincronizado en tiempo real</span>
+      </div>
     </div>
 
-    <!-- TAB 1: SIMULADOR VISUAL -->
-    <section id="tab-simulador" class="panel active">
-      <div class="card">
-        <div class="controls">
-          <div>
-            <label for="sel-escenario">Escenario (Generador)</label>
-            <select id="sel-escenario"></select>
-          </div>
-          <div>
-            <label for="sel-objetivo">Implementación o Mutante a Auditar</label>
-            <select id="sel-objetivo"></select>
-          </div>
-          <button class="primary" onclick="auditarEnVivo()">Ejecutar y Validar</button>
-        </div>
-
-        <div class="grid-2">
-          <div>
-            <svg id="grafo-svg" viewBox="0 0 640 360"></svg>
-            <div class="legend">
-              <span><span class="dot" style="background:#38bdf8"></span>Origen</span>
-              <span><span class="dot" style="background:#22c55e"></span>Ruta mínima válida (prev → v)</span>
-              <span><span class="dot" style="background:#ef4444"></span>Violación de relajación detectada</span>
-              <span><span class="dot" style="background:#64748b"></span>Arista normal</span>
-            </div>
-          </div>
-
-          <div>
-            <div id="veredicto" class="verdict-box">
-              <strong>Selecciona un escenario y pulsa "Ejecutar y Validar".</strong>
-            </div>
-            <h2>Distancias y Predecesores</h2>
-            <table>
-              <thead><tr><th>Nodo</th><th>Distancia</th><th>Predecesor</th></tr></thead>
-              <tbody id="tabla-dist"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 2: AUDITORIA LIBRE EN TIEMPO REAL -->
-    <section id="tab-libre" class="panel">
-      <div class="grid-2">
-        <div class="card">
-          <h2>Ingresar Grafo en Tiempo Real</h2>
-          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
-            <button class="tab-btn" style="padding:5px 10px; font-size:0.78rem;" onclick="cargarPreset('normal')">Ejemplo normal</button>
-            <button class="tab-btn" style="padding:5px 10px; font-size:0.78rem;" onclick="cargarPreset('negativo')">Con peso negativo</button>
-            <button class="tab-btn" style="padding:5px 10px; font-size:0.78rem;" onclick="cargarPreset('ciclo')">Con ciclo negativo</button>
-            <button class="tab-btn" style="padding:5px 10px; font-size:0.78rem;" onclick="cargarPreset('cadena')">Cadena inversa</button>
-          </div>
-          <label for="txt-aristas">Aristas (formato: <code>Origen -&gt; Destino : Peso</code>, una por línea)</label>
-          <textarea id="txt-aristas" rows="7" style="width:100%; background:#0a101d; color:#e2e8f0; border:1px solid var(--border); border-radius:8px; padding:10px; font-family:monospace; font-size:0.88rem;">A -> B : 4
-A -> C : 10
-B -> C : -2
-C -> D : 3</textarea>
-          <div class="controls" style="margin-top:10px; margin-bottom:0;">
-            <div>
-              <label for="inp-origen">Nodo Origen</label>
-              <input id="inp-origen" value="A" style="background:#0f172a; color:#e2e8f0; border:1px solid var(--border); padding:8px 12px; border-radius:8px; width:100px;" />
-            </div>
-            <button class="primary" onclick="auditarLibre()">Auditar Grafo en Tiempo Real</button>
-          </div>
-          <div id="libre-error" style="color:#fca5a5; margin-top:8px; font-size:0.85rem;"></div>
-
-          <h2 style="margin-top:14px;">Vista del Grafo Ingresado</h2>
-          <svg id="grafo-libre-svg" viewBox="0 0 640 320" style="width:100%; height:300px; background:#0a101d; border:1px solid var(--border); border-radius:10px;"></svg>
-        </div>
-
+    <!-- TAB 1: CÁLCULO DE RUTAS Y PRUEBA MATEMÁTICA -->
+    <section id="tab-libre" class="panel active">
+      <div class="layout-sim">
+        <!-- COLUMNA IZQUIERDA -->
         <div>
           <div class="card">
-            <h2>Hipótesis Propuestas y Evaluadas en Vivo</h2>
-            <div id="libre-resumen" style="font-size:0.85rem; color:var(--muted); margin-bottom:8px;"></div>
-            <div id="libre-hipotesis"></div>
+            <h2>
+              <span>Configura tu Red y Ruta</span>
+              <span style="font-size:0.78rem; color:var(--muted); font-weight:600;">Recálculo automático en tiempo real</span>
+            </h2>
+            <p class="section-sub">Responde en vivo si el agente resuelve correctamente el problema y demuestra por qué el resultado es confiable.</p>
+
+            <div class="preset-row">
+              <button class="preset-btn active" data-preset="vial" onclick="cargarPreset('vial', this)">Red Vial Real (km)</button>
+              <button class="preset-btn" data-preset="bonos" onclick="cargarPreset('bonos', this)">Bellman-Ford: Bonos ($)</button>
+              <button class="preset-btn" data-preset="urbana" onclick="cargarPreset('urbana', this)">Tráfico Urbano (min)</button>
+              <button class="preset-btn" data-preset="ciclo" onclick="cargarPreset('ciclo', this)">Alerta: Ciclo Negativo</button>
+            </div>
+
+            <div class="route-selectors">
+              <div>
+                <label for="sel-origen">Punto de Origen</label>
+                <select id="sel-origen" onchange="onSelectorRutaChange()"></select>
+              </div>
+              <button class="secondary" title="Invertir origen y destino" onclick="invertirOrigenDestino()">⇄</button>
+              <div>
+                <label for="sel-destino">Punto de Destino</label>
+                <select id="sel-destino" onchange="onSelectorRutaChange()"></select>
+              </div>
+              <div>
+                <label for="sel-unidad">Unidad</label>
+                <select id="sel-unidad" onchange="programarCalculo(0)">
+                  <option value="km">km</option>
+                  <option value="min">min</option>
+                  <option value="$">$</option>
+                  <option value="u">unid.</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="calc-bar">
+              <button class="btn-calc-main" onclick="calcularRutaPasoAPaso()">▶ Calcular Ruta (ver paso a paso)</button>
+              <span style="font-size:0.8rem; color:var(--muted);">Muestra selección, evaluación y prueba en el mapa</span>
+            </div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:8px;">
+              <label style="margin:0;">Tramos y Distancias / Costos de la Red</label>
+              <div class="mode-switch">
+                <button id="btn-modo-visual" class="active" onclick="cambiarModoEditor('visual')">Editor Visual</button>
+                <button id="btn-modo-texto" onclick="cambiarModoEditor('texto')">Editor Texto</button>
+              </div>
+            </div>
+
+            <div id="editor-visual-wrap">
+              <div id="edge-list" class="edge-list"></div>
+              <div class="add-edge-box">
+                <div>
+                  <label for="new-u">Desde</label>
+                  <input id="new-u" placeholder="Ej. Valencia" />
+                </div>
+                <div>
+                  <label for="new-v">Hacia</label>
+                  <input id="new-v" placeholder="Ej. Coro" />
+                </div>
+                <div>
+                  <label for="new-w">Valor</label>
+                  <input id="new-w" type="number" step="any" value="50" />
+                </div>
+                <button class="primary" onclick="agregarTramo()">+ Agregar</button>
+              </div>
+            </div>
+
+            <div id="editor-texto-wrap" style="display:none;">
+              <textarea id="txt-aristas" rows="9" style="font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size:0.86rem;"></textarea>
+              <div style="font-size:0.78rem; color:var(--muted); margin-top:6px;">
+                Formato: <code>Origen -> Destino : Peso</code> o <code>Origen <-> Destino : Peso</code>.
+              </div>
+            </div>
+
+            <div id="libre-error" class="error-msg"></div>
+          </div>
+
+          <!-- DEMOSTRACIÓN MATEMÁTICA FORMAL -->
+          <div class="card">
+            <h2>
+              <span>Certificado Matemático Determinista</span>
+              <span id="cert-badge" class="pill ok">Verificado</span>
+            </h2>
+            <p class="section-sub">Prueba formal de optimalidad (cota de relajación y validación diferencial contra NetworkX).</p>
+            <ul id="cert-list" class="cert-list"></ul>
+          </div>
+        </div>
+
+        <!-- COLUMNA DERECHA -->
+        <div>
+          <div id="hero-result" class="hero-result">
+            <div class="hero-top">
+              <div>
+                <div class="hero-label">Ruta Óptima Auditada</div>
+                <div id="hero-path" class="hero-path">Calculando...</div>
+              </div>
+              <div class="hero-metric">
+                <div id="hero-cost" class="hero-cost">—</div>
+                <div id="hero-meta" class="hero-meta">—</div>
+              </div>
+            </div>
+            <div id="hero-decision" class="decision-banner" style="display:none;"></div>
+            <div id="hero-legs" class="legs-wrap"></div>
+          </div>
+
+          <div id="mapa-card" class="card">
+            <div class="svg-toolbar">
+              <h2 style="margin:0;">Mapa Interactivo de la Red</h2>
+              <div class="mode-switch" title="Elige qué nodo cambias al hacer clic en el mapa">
+                <button id="click-dest" class="active" onclick="setClickModo('destino')">Clic fija Destino</button>
+                <button id="click-orig" onclick="setClickModo('origen')">Clic fija Origen</button>
+              </div>
+            </div>
+            <p class="section-sub">Haz clic en cualquier nodo del mapa para recalcular desde o hacia ese punto al instante.</p>
+            <svg id="grafo-libre-svg" class="grafo-canvas" viewBox="0 0 660 360"></svg>
+            <div class="legend">
+              <span><span class="dot" style="background:#1d4ed8"></span>Origen</span>
+              <span><span class="dot" style="background:#059669"></span>Destino</span>
+              <span><span class="dot" style="background:#d97706"></span>Nodo / tramo evaluándose</span>
+              <span><span class="dot" style="background:#1d4ed8"></span>Ruta óptima elegida</span>
+              <span><span class="dot" style="background:#16a34a"></span>Rutas tentativas válidas</span>
+              <span><span class="dot" style="background:#dc2626"></span>Ciclo / tramo anómalo</span>
+            </div>
+
+            <div style="margin-top:14px; padding-top:14px; border-top:1px solid var(--border-soft);">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+                <strong style="font-size:0.95rem; color:var(--text);">Proceso en Vivo del Algoritmo</strong>
+                <span id="paso-contador" style="font-size:0.84rem; color:var(--primary); font-weight:700;">Paso — de —</span>
+              </div>
+
+              <div class="trace-controls">
+                <button class="primary" onclick="calcularRutaPasoAPaso()">▶ Calcular Ruta</button>
+                <button id="btn-pausa" class="secondary" onclick="pausarReanudarAnimacion()">⏸ Pausar</button>
+                <button class="secondary" onclick="pasoAnterior()">⏮ Ant.</button>
+                <button class="secondary" onclick="pasoSiguiente()">⏭ Sig.</button>
+                <label for="sel-velocidad" style="margin:0 0 0 6px; display:inline;">Velocidad:</label>
+                <select id="sel-velocidad">
+                  <option value="1100">Lenta</option>
+                  <option value="650" selected>Normal</option>
+                  <option value="260">Rápida</option>
+                </select>
+              </div>
+
+              <div id="step-now-box" class="step-now info">
+                <div class="step-now-head">
+                  <div id="step-now-title" class="step-now-title">Listo para calcular</div>
+                  <span id="step-now-badge" class="pill ok">Motor</span>
+                </div>
+                <div id="step-now-desc" class="step-now-desc">Pulsa "Calcular Ruta" para ver paso a paso cómo evalúa el algoritmo.</div>
+                <div id="step-now-dists" class="dist-chips"></div>
+              </div>
+            </div>
           </div>
 
           <div class="card">
-            <h2>Evaluación de los 6 Mutantes en este Grafo</h2>
+            <h2>Historial del Proceso (Paso a Paso)</h2>
+            <p class="section-sub">Haz clic en cualquier paso para inspeccionar su estado en el mapa.</p>
+            <div id="trace-log" class="trace-log"></div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-box">
+              <div class="k-title">Motor Seleccionado</div>
+              <div id="kpi-motor" class="k-val">—</div>
+            </div>
+            <div class="kpi-box">
+              <div class="k-title">Velocidad de Cálculo</div>
+              <div id="kpi-tiempo" class="k-val">—</div>
+            </div>
+            <div class="kpi-box">
+              <div class="k-title">Tamaño de la Red</div>
+              <div id="kpi-tamano" class="k-val">—</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Todas las Rutas Óptimas desde <span id="lbl-origen-tabla" style="color:var(--primary);">—</span></h2>
             <table>
-              <thead><tr><th>Mutante</th><th>Estado</th><th>Detalle</th></tr></thead>
-              <tbody id="libre-mutantes"></tbody>
+              <thead>
+                <tr>
+                  <th>Destino</th>
+                  <th>Distancia / Costo</th>
+                  <th>Tramos</th>
+                  <th>Camino paso a paso</th>
+                </tr>
+              </thead>
+              <tbody id="tabla-rutas"></tbody>
             </table>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- TAB 3: CICLO 2 ITERACIONES -->
-    <section id="tab-ciclo" class="panel">
+    <!-- TAB 2: AUDITORÍA DE DEFECTOS (MUTANTES Y CICLO) -->
+    <section id="tab-defectos" class="panel">
+      <div class="grid-4">
+        <div class="kpi-box">
+          <div class="k-title">Defectos Detectados (VP)</div>
+          <div class="k-val">6 / 6 (100%)</div>
+          <div class="k-sub">Meta esperada: 100%</div>
+        </div>
+        <div class="kpi-box">
+          <div class="k-title">Falsos Positivos (FP)</div>
+          <div class="k-val">0</div>
+          <div class="k-sub">Meta esperada: 0 FP</div>
+        </div>
+        <div class="kpi-box">
+          <div class="k-title">Falsos Negativos (FN)</div>
+          <div class="k-val">1 → 0</div>
+          <div class="k-sub">Resuelto en Iteración 2</div>
+        </div>
+        <div class="kpi-box">
+          <div class="k-title">Criterio de Parada</div>
+          <div class="k-val">Alcanzado</div>
+          <div class="k-sub">Ciclo de 2 iteraciones</div>
+        </div>
+      </div>
+
       <div class="grid-2" id="tarjetas-iteraciones"></div>
+
       <div class="card">
-        <h2>Matriz de Detección Comparativa (Iteración 1 vs Iteración 2)</h2>
+        <h2>Matriz de Detección Comparativa (Iteración 1 Base vs. Iteración 2 Adversa)</h2>
+        <p class="section-sub">Evidencia de cómo el agente superó el mutante sutil <code>M1_BF_SUTIL_V_MENOS_2</code> al generar un escenario adverso en la Iteración 2.</p>
         <table>
           <thead>
             <tr>
               <th>Mutante</th>
               <th>Algoritmo</th>
-              <th>Error sembrado</th>
+              <th>Defecto sembrado</th>
               <th>Iter. 1</th>
               <th>Iter. 2</th>
               <th>Evidencia determinista (Iter. 2)</th>
@@ -248,24 +995,123 @@ C -> D : 3</textarea>
           <tbody id="tabla-matriz"></tbody>
         </table>
       </div>
+
+      <div class="card">
+        <h2>Laboratorio en Vivo: Atrapar una Implementación Defectuosa</h2>
+        <p class="section-sub">Selecciona un escenario (ej. <code>E5_CADENA_INVERSA_ADVERSA</code>) y un mutante defectuoso para ver en el grafo exactamente dónde falla la relajación.</p>
+
+        <div class="controls-inline">
+          <div>
+            <label for="sel-escenario">Escenario de Auditoría</label>
+            <select id="sel-escenario"></select>
+          </div>
+          <div>
+            <label for="sel-objetivo">Implementación o Mutante a Auditar</label>
+            <select id="sel-objetivo"></select>
+          </div>
+          <button class="primary" style="flex:0 0 auto;" onclick="auditarDefectoEnVivo()">Auditar Implementación</button>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <svg id="grafo-defecto-svg" class="grafo-canvas" viewBox="0 0 660 360"></svg>
+            <div class="legend">
+              <span><span class="dot" style="background:#1d4ed8"></span>Origen</span>
+              <span><span class="dot" style="background:#16a34a"></span>Ruta válida (prev → v)</span>
+              <span><span class="dot" style="background:#dc2626"></span>Violación de relajación detectada</span>
+              <span><span class="dot" style="background:#94a3b8"></span>Arista normal</span>
+            </div>
+          </div>
+
+          <div>
+            <div id="veredicto-defecto" class="verdict-box">
+              <strong>Selecciona un escenario y pulsa "Auditar Implementación".</strong>
+            </div>
+            <h2 style="margin-top:8px;">Distancias y Predecesores Reportados</h2>
+            <table>
+              <thead><tr><th>Nodo</th><th>Distancia reportada</th><th>Predecesor</th></tr></thead>
+              <tbody id="tabla-dist-defecto"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
     </section>
 
-    <!-- TAB 3: PYTEST Y EXPERIMENTOS -->
+    <!-- TAB 3: REPRODUCIBILIDAD Y USO EMPRESARIAL -->
     <section id="tab-pruebas" class="panel">
       <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-          <h2>Suite de Pruebas Deterministas (pytest + Hypothesis + NetworkX)</h2>
-          <button class="primary" onclick="correrPytest()">Ejecutar pytest en vivo</button>
+        <h2>Aplicación Empresarial: Cómo Mejora la Toma de Decisiones</h2>
+        <p class="section-sub">Diferencia entre un calculador de rutas y un agente auditor confiable en entornos productivos.</p>
+        <table>
+          <thead>
+            <tr>
+              <th>Escenario Empresarial</th>
+              <th>Qué resuelve el Agente</th>
+              <th>Garantía de Auditoría</th>
+              <th>Impacto en la Decisión</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Logística y Transporte</strong></td>
+              <td>Calcula rutas de mínima distancia/tiempo con Dijkstra en milisegundos.</td>
+              <td>Certifica <code>0</code> violaciones de relajación y compara contra la ruta alternativa.</td>
+              <td>Ahorro directo de combustible, tiempo y kilometraje operativo.</td>
+            </tr>
+            <tr>
+              <td><strong>Costos con Bonos o Subsidios</strong></td>
+              <td>Cambia automáticamente a Bellman-Ford cuando hay créditos negativos.</td>
+              <td>Evita el fallo silencioso de algoritmos voraces sobre costos negativos.</td>
+              <td>Aprovecha rutas con retornos/descuentos sin perder precisión.</td>
+            </tr>
+            <tr>
+              <td><strong>Control de Riesgo Operativo</strong></td>
+              <td>Detecta ciclos de absorción negativa en tarifas o enlaces mal configurados.</td>
+              <td>Emite certificado formal (<code>validar_ciclo_negativo</code>) y bloquea rutas imposibles.</td>
+              <td>Previene pérdidas por arbitraje infinito o configuraciones corruptas.</td>
+            </tr>
+            <tr>
+              <td><strong>Calidad de Software Crítico</strong></td>
+              <td>Audita versiones nuevas del motor frente a un banco de 6 mutantes y <code>NetworkX</code>.</td>
+              <td>Registro auditable en JSONL/CSV y 26 pruebas deterministas reproducibles.</td>
+              <td>Evita desplegar regresiones silenciosas a producción (<code>0 FP / 0 FN</code>).</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>Evidencia de Reproducibilidad</h2>
+          <p class="section-sub">Condiciones de control para auditorías repetibles y trazables.</p>
+          <ul style="padding-left:18px; margin:8px 0; font-size:0.88rem; line-height:1.65;">
+            <li><strong>Semillas fijas declaradas:</strong> semilla <code>42</code> en pruebas diferenciales y semilla base <code>2026</code> en el experimento (11 repeticiones por punto).</li>
+            <li><strong>Entorno aislado:</strong> ejecución 100% local sin acceso a red ni credenciales externas.</li>
+            <li><strong>Artefactos auditables:</strong> trazas en <code>logs/auditoria_log.jsonl</code> y mediciones crudas en <code>experiments/resultados_crudos.csv</code>.</li>
+            <li><strong>Comando único reproducible:</strong> <code>python make_all.py</code> reproduce las 26 pruebas, las 2 iteraciones y las gráficas.</li>
+          </ul>
         </div>
-        <pre id="pytest-out">Pulsa "Ejecutar pytest en vivo" para correr las 26 pruebas...</pre>
+
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+            <h2 style="margin:0;">Verificación de Pruebas en Vivo</h2>
+            <button class="primary" onclick="correrPytest()">▶ Ejecutar 26 Pruebas (pytest)</button>
+          </div>
+          <p class="section-sub">Corre en tiempo real las pruebas unitarias, negativas, basadas en propiedades (<code>Hypothesis</code>) y diferenciales (<code>NetworkX</code>).</p>
+          <div id="pytest-badge" style="margin-bottom:10px;">
+            <span class="pill ok">Listo para verificar</span>
+          </div>
+          <pre id="pytest-out">Pulsa "Ejecutar 26 Pruebas (pytest)" para comprobar la reproducibilidad en vivo...</pre>
+        </div>
       </div>
 
       <div class="card">
-        <h2>Estudio Experimental Reproducible (3 Familias · Mediana e IQR)</h2>
-        <img src="/experiments/grafica_comparativa_familias.png" alt="Gráfica comparativa" style="width:100%; border-radius:8px; border:1px solid var(--border); margin-bottom:12px;" />
+        <h2>Estudio Experimental Reproducible (3 Familias de Redes · Mediana e IQR en ms)</h2>
+        <p class="section-sub">Desempeño empírico medido en este equipo sobre grafos dispersos, rejillas urbanas y cadenas adversas.</p>
+        <img src="/experiments/grafica_comparativa_familias.png" alt="Gráfica comparativa de rendimiento" style="width:100%; max-height:460px; object-fit:contain; border-radius:10px; border:1px solid var(--border); background:#ffffff; margin-bottom:14px;" />
         <table>
           <thead>
-            <tr><th>Familia</th><th>|V|</th><th>|E|</th><th>Algoritmo</th><th>Mediana (ms)</th><th>IQR (ms)</th></tr>
+            <tr><th>Familia de Red</th><th>Nodos |V|</th><th>Conexiones |E|</th><th>Algoritmo</th><th>Mediana (ms)</th><th>IQR (ms)</th></tr>
           </thead>
           <tbody id="tabla-exp"></tbody>
         </table>
@@ -274,153 +1120,668 @@ C -> D : 3</textarea>
   </main>
 
   <script>
-    let estadoGlobal = null;
+    const PRESETS = {
+      vial: {
+        origen: 'Caracas',
+        destino: 'Barquisimeto',
+        unidad: 'km',
+        texto: [
+          'Caracas -> Maracay : 109',
+          'Caracas -> Valencia : 185',
+          'Maracay -> Valencia : 54',
+          'Valencia -> Pto_Cabello : 55',
+          'Valencia -> Barquisimeto : 192',
+          'Pto_Cabello -> Barquisimeto : 175',
+          'Valencia -> Acarigua : 165',
+          'Acarigua -> Barquisimeto : 82'
+        ].join('\n')
+      },
+      bonos: {
+        origen: 'Caracas',
+        destino: 'Barquisimeto',
+        unidad: '$',
+        texto: [
+          'Caracas -> Maracay : 110',
+          'Caracas -> Valencia : 180',
+          'Maracay -> Valencia : -15',
+          'Valencia -> Pto_Cabello : 55',
+          'Valencia -> Barquisimeto : 190',
+          'Pto_Cabello -> Barquisimeto : 175',
+          'Valencia -> Acarigua : -30',
+          'Acarigua -> Barquisimeto : 85'
+        ].join('\n')
+      },
+      urbana: {
+        origen: 'Terminal',
+        destino: 'Aeropuerto',
+        unidad: 'min',
+        texto: [
+          'Terminal -> Av_Principal : 8',
+          'Terminal -> Autopista_Sur : 14',
+          'Av_Principal -> Plaza_Mayor : 6',
+          'Av_Principal -> Distribuidor : 11',
+          'Plaza_Mayor -> Distribuidor : 4',
+          'Autopista_Sur -> Distribuidor : 5',
+          'Distribuidor -> Aeropuerto : 12',
+          'Autopista_Sur -> Aeropuerto : 22'
+        ].join('\n')
+      },
+      ciclo: {
+        origen: 'Origen',
+        destino: 'Destino',
+        unidad: '$',
+        texto: [
+          'Origen -> Tramo_A : 10',
+          'Tramo_A -> Tramo_B : -15',
+          'Tramo_B -> Tramo_A : 2',
+          'Tramo_B -> Destino : 8'
+        ].join('\n')
+      }
+    };
+
+    let timerDebounce = null;
+    let clickModo = 'destino';
+    let modoEditor = 'visual';
+    let ultimoEstadoRed = null;
+    let trazaActual = [];
+    let pasoIndice = 0;
+    let animTimer = null;
+    let enReproduccion = false;
+
+    function escHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
 
     function abrirTab(nombre, btn) {
       document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tabs-left .tab-btn').forEach(b => b.classList.remove('active'));
       document.getElementById('tab-' + nombre).classList.add('active');
       btn.classList.add('active');
     }
 
-    async function cargarEstado() {
-      const resp = await fetch('/api/estado');
-      estadoGlobal = await resp.json();
-
-      const selEsc = document.getElementById('sel-escenario');
-      selEsc.innerHTML = '';
-      estadoGlobal.escenarios.forEach(e => {
-        const opt = document.createElement('option');
-        opt.value = e.id;
-        opt.textContent = `${e.id} (${e.familia})`;
-        selEsc.appendChild(opt);
-      });
-
-      const selObj = document.getElementById('sel-objetivo');
-      selObj.innerHTML = '';
-      ['Dijkstra', 'Bellman-Ford'].forEach(alg => {
-        const opt = document.createElement('option');
-        opt.value = alg;
-        opt.textContent = `✓ ${alg} (Correcto)`;
-        selObj.appendChild(opt);
-      });
-      estadoGlobal.mutantes.forEach(m => {
-        const opt = document.createElement('option');
-        opt.value = m.id;
-        opt.textContent = `⚠ ${m.id} — ${m.algoritmo}`;
-        selObj.appendChild(opt);
-      });
-
-      renderCiclo(estadoGlobal.iteraciones);
-      renderExperimento(estadoGlobal.experimento);
-      await auditarEnVivo();
-      await auditarLibre();
+    function setClickModo(modo) {
+      clickModo = modo;
+      document.getElementById('click-dest').classList.toggle('active', modo === 'destino');
+      document.getElementById('click-orig').classList.toggle('active', modo === 'origen');
     }
 
-    async function auditarEnVivo() {
-      const escenario_id = document.getElementById('sel-escenario').value;
-      const objetivo_id = document.getElementById('sel-objetivo').value;
-      const resp = await fetch('/api/auditar', {
+    function cambiarModoEditor(modo) {
+      modoEditor = modo;
+      document.getElementById('btn-modo-visual').classList.toggle('active', modo === 'visual');
+      document.getElementById('btn-modo-texto').classList.toggle('active', modo === 'texto');
+      document.getElementById('editor-visual-wrap').style.display = modo === 'visual' ? 'block' : 'none';
+      document.getElementById('editor-texto-wrap').style.display = modo === 'texto' ? 'block' : 'none';
+      if (modo === 'visual') renderEditorVisualDesdeTexto();
+    }
+
+    function parsearLineasTramos(texto) {
+      const tramos = [];
+      texto.split(/\r?\n/).forEach(raw => {
+        const l = raw.trim();
+        if (!l || l.startsWith('#')) return;
+        const bidi = l.includes('<->');
+        const partes = l.replace(/<->/g, ' ').replace(/->/g, ' ').replace(/:/g, ' ').replace(/,/g, ' ').trim().split(/\s+/);
+        if (partes.length === 3) tramos.push({ u: partes[0], v: partes[1], w: partes[2], bidi });
+      });
+      return tramos;
+    }
+
+    function renderEditorVisualDesdeTexto() {
+      const cont = document.getElementById('edge-list');
+      const tramos = parsearLineasTramos(document.getElementById('txt-aristas').value);
+      cont.innerHTML = '';
+      if (tramos.length === 0) {
+        cont.innerHTML = '<div style="padding:10px; font-size:0.84rem; color:var(--muted);">No hay tramos aún. Agrega uno abajo o cambia al Editor Texto.</div>';
+        return;
+      }
+      tramos.forEach((t, idx) => {
+        const row = document.createElement('div');
+        row.className = 'edge-row';
+        row.innerHTML = `
+          <input value="${escHtml(t.u)}" aria-label="Origen tramo" />
+          <span class="edge-arrow">${t.bidi ? '⇄' : '→'}</span>
+          <input value="${escHtml(t.v)}" aria-label="Destino tramo" />
+          <input type="number" step="any" value="${escHtml(t.w)}" aria-label="Peso tramo" />
+          <button class="btn-icon" title="Eliminar tramo" onclick="eliminarTramo(${idx})">✕</button>
+        `;
+        row.querySelectorAll('input').forEach(inp => inp.addEventListener('input', () => sincronizarVisualATexto()));
+        cont.appendChild(row);
+      });
+    }
+
+    function sincronizarVisualATexto() {
+      const rows = document.querySelectorAll('#edge-list .edge-row');
+      const lineas = [];
+      rows.forEach(row => {
+        const inps = row.querySelectorAll('input');
+        const u = inps[0].value.trim();
+        const v = inps[1].value.trim();
+        const w = inps[2].value.trim();
+        const flecha = row.querySelector('.edge-arrow').textContent === '⇄' ? '<->' : '->';
+        if (u && v && w !== '') lineas.push(`${u} ${flecha} ${v} : ${w}`);
+      });
+      document.getElementById('txt-aristas').value = lineas.join('\n');
+      programarCalculo(160);
+    }
+
+    function eliminarTramo(idx) {
+      const tramos = parsearLineasTramos(document.getElementById('txt-aristas').value);
+      tramos.splice(idx, 1);
+      document.getElementById('txt-aristas').value = tramos.map(t => `${t.u} ${t.bidi ? '<->' : '->'} ${t.v} : ${t.w}`).join('\n');
+      renderEditorVisualDesdeTexto();
+      programarCalculo(0);
+    }
+
+    function agregarTramo() {
+      const u = document.getElementById('new-u').value.trim().replace(/\s+/g, '_');
+      const v = document.getElementById('new-v').value.trim().replace(/\s+/g, '_');
+      const w = document.getElementById('new-w').value.trim();
+      if (!u || !v || w === '') return;
+      const txt = document.getElementById('txt-aristas');
+      txt.value = (txt.value.trim() ? txt.value.trim() + '\n' : '') + `${u} -> ${v} : ${w}`;
+      document.getElementById('new-u').value = '';
+      document.getElementById('new-v').value = '';
+      renderEditorVisualDesdeTexto();
+      programarCalculo(0);
+    }
+
+    function cargarPreset(tipo, btn) {
+      const p = PRESETS[tipo] || PRESETS.vial;
+      document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      document.getElementById('txt-aristas').value = p.texto;
+      document.getElementById('sel-unidad').value = p.unidad;
+      setSelectValue('sel-origen', p.origen);
+      setSelectValue('sel-destino', p.destino);
+      renderEditorVisualDesdeTexto();
+      auditarLibre(false);
+    }
+
+    function setSelectValue(id, val) {
+      const sel = document.getElementById(id);
+      if (!Array.from(sel.options).some(o => o.value === val) && val) {
+        const opt = document.createElement('option');
+        opt.value = val; opt.textContent = val;
+        sel.appendChild(opt);
+      }
+      if (val) sel.value = val;
+    }
+
+    function actualizarSelectoresNodos(nodos, origenActual, destinoActual) {
+      const selOrg = document.getElementById('sel-origen');
+      const selDest = document.getElementById('sel-destino');
+      selOrg.innerHTML = '';
+      selDest.innerHTML = '';
+      nodos.forEach(n => {
+        const o1 = document.createElement('option'); o1.value = n; o1.textContent = n; selOrg.appendChild(o1);
+        const o2 = document.createElement('option'); o2.value = n; o2.textContent = n; selDest.appendChild(o2);
+      });
+      if (nodos.includes(origenActual)) selOrg.value = origenActual;
+      if (nodos.includes(destinoActual)) selDest.value = destinoActual;
+    }
+
+    function onSelectorRutaChange() { programarCalculo(0); }
+
+    function invertirOrigenDestino() {
+      const selOrg = document.getElementById('sel-origen');
+      const selDest = document.getElementById('sel-destino');
+      const tmp = selOrg.value;
+      selOrg.value = selDest.value;
+      selDest.value = tmp;
+      programarCalculo(0);
+    }
+
+    function detenerAnimacion() {
+      if (animTimer) { clearTimeout(animTimer); animTimer = null; }
+      enReproduccion = false;
+      const btn = document.getElementById('btn-pausa');
+      if (btn) btn.textContent = '▶ Reanudar';
+    }
+
+    function calcularRutaPasoAPaso() {
+      const mapaCard = document.getElementById('mapa-card');
+      if (mapaCard) {
+        const rect = mapaCard.getBoundingClientRect();
+        if (rect.top < 0 || rect.top > window.innerHeight * 0.45) {
+          mapaCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
+      auditarLibre(true);
+    }
+
+    function iniciarAnimacionPasos() {
+      detenerAnimacion();
+      if (!trazaActual.length) return;
+      enReproduccion = true;
+      document.getElementById('btn-pausa').textContent = '⏸ Pausar';
+      mostrarPaso(0);
+      agendarSiguientePaso();
+    }
+
+    function agendarSiguientePaso() {
+      if (!enReproduccion) return;
+      if (pasoIndice >= trazaActual.length - 1) {
+        enReproduccion = false;
+        document.getElementById('btn-pausa').textContent = '⏸ Pausar';
+        return;
+      }
+      const vel = parseInt(document.getElementById('sel-velocidad').value || '650', 10);
+      animTimer = setTimeout(() => {
+        if (!enReproduccion) return;
+        mostrarPaso(pasoIndice + 1);
+        agendarSiguientePaso();
+      }, vel);
+    }
+
+    function pausarReanudarAnimacion() {
+      if (!trazaActual.length) return;
+      if (enReproduccion) {
+        detenerAnimacion();
+      } else {
+        if (pasoIndice >= trazaActual.length - 1) pasoIndice = 0;
+        enReproduccion = true;
+        document.getElementById('btn-pausa').textContent = '⏸ Pausar';
+        mostrarPaso(pasoIndice);
+        agendarSiguientePaso();
+      }
+    }
+
+    function pasoAnterior() {
+      detenerAnimacion();
+      if (!trazaActual.length) return;
+      mostrarPaso(Math.max(0, pasoIndice - 1));
+    }
+
+    function pasoSiguiente() {
+      detenerAnimacion();
+      if (!trazaActual.length) return;
+      mostrarPaso(Math.min(trazaActual.length - 1, pasoIndice + 1));
+    }
+
+    function etiquetaEstadoPaso(estado) {
+      if (estado === 'mejora') return { cls: 'ok', txt: 'Mejora' };
+      if (estado === 'sin_cambio') return { cls: 'warn', txt: 'Descarta' };
+      if (estado === 'final') return { cls: 'ok', txt: 'Óptimo' };
+      if (estado === 'alerta') return { cls: 'bad', txt: 'Alerta' };
+      return { cls: 'ok', txt: 'Motor' };
+    }
+
+    function renderTrazaLog() {
+      const log = document.getElementById('trace-log');
+      log.innerHTML = '';
+      trazaActual.forEach((p, i) => {
+        const badge = etiquetaEstadoPaso(p.estado);
+        const item = document.createElement('div');
+        item.className = 'trace-item' + (i === pasoIndice ? ' active' : '');
+        item.onclick = () => { detenerAnimacion(); mostrarPaso(i); };
+        item.innerHTML = `
+          <span class="pill ${badge.cls}">${badge.txt}</span>
+          <div>
+            <div><strong>Paso ${p.indice}:</strong> ${escHtml(p.titulo)}</div>
+            <div style="color:var(--muted); font-size:0.78rem;">${escHtml(p.detalle)}</div>
+          </div>
+        `;
+        log.appendChild(item);
+      });
+    }
+
+    function mostrarPaso(idx) {
+      if (!trazaActual.length || !ultimoEstadoRed) return;
+      pasoIndice = Math.max(0, Math.min(idx, trazaActual.length - 1));
+      const p = trazaActual[pasoIndice];
+      const badge = etiquetaEstadoPaso(p.estado);
+      const u = escHtml(ultimoEstadoRed.unidad || 'km');
+
+      document.getElementById('paso-contador').textContent = `Paso ${pasoIndice + 1} de ${trazaActual.length}`;
+      const box = document.getElementById('step-now-box');
+      box.className = 'step-now ' + (p.estado || 'info');
+      document.getElementById('step-now-title').textContent = p.titulo;
+      document.getElementById('step-now-desc').textContent = p.detalle;
+      const bEl = document.getElementById('step-now-badge');
+      bEl.className = 'pill ' + badge.cls;
+      bEl.textContent = badge.txt;
+
+      const distsDiv = document.getElementById('step-now-dists');
+      distsDiv.innerHTML = '';
+      (ultimoEstadoRed.nodos || []).forEach(n => {
+        const val = p.distancias && p.distancias[n] !== undefined ? p.distancias[n] : 'inf';
+        const txtVal = val === 'inf' ? '∞' : `${val} ${u}`;
+        const chip = document.createElement('span');
+        chip.className = 'dist-chip' + (n === p.nodo_actual ? ' activo' : '');
+        chip.textContent = `${n}: ${txtVal}`;
+        distsDiv.appendChild(chip);
+      });
+
+      const log = document.getElementById('trace-log');
+      const items = log.querySelectorAll('.trace-item');
+      items.forEach((el, i) => {
+        el.classList.toggle('active', i === pasoIndice);
+        if (i === pasoIndice) {
+          const topEl = el.offsetTop;
+          const botEl = topEl + el.offsetHeight;
+          if (topEl < log.scrollTop) log.scrollTop = topEl;
+          else if (botEl > log.scrollTop + log.clientHeight) log.scrollTop = botEl - log.clientHeight;
+        }
+      });
+
+      const esFinal = p.estado === 'final';
+      dibujarGrafoEnSvg(
+        document.getElementById('grafo-libre-svg'),
+        ultimoEstadoRed.grafo,
+        ultimoEstadoRed.origen,
+        ultimoEstadoRed.destino,
+        esFinal ? ultimoEstadoRed.aristas_ruta_optima : [],
+        p.aristas_relajadas || [],
+        ultimoEstadoRed.aristas_error,
+        { nodoActual: p.nodo_actual, aristaEvaluada: p.arista_evaluada, clickable: true }
+      );
+    }
+
+    function programarCalculo(delay = 180) {
+      document.getElementById('live-status-txt').textContent = 'Recalculando...';
+      if (timerDebounce) clearTimeout(timerDebounce);
+      timerDebounce = setTimeout(() => auditarLibre(false), delay);
+    }
+
+    async function auditarLibre(animarPasoAPaso = false) {
+      const aristas_texto = document.getElementById('txt-aristas').value;
+      const origen = document.getElementById('sel-origen').value;
+      const destino = document.getElementById('sel-destino').value;
+      const unidad = document.getElementById('sel-unidad').value;
+      const errDiv = document.getElementById('libre-error');
+
+      const resp = await fetch('/api/auditar_libre', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ escenario_id, objetivo_id })
+        body: JSON.stringify({ aristas_texto, origen, destino, unidad })
       });
       const data = await resp.json();
-      renderVeredicto(data);
-      renderTablaDist(data);
-      dibujarGrafo(data);
+
+      if (data.error) {
+        errDiv.style.display = 'block';
+        errDiv.textContent = data.error;
+        document.getElementById('live-status-txt').textContent = 'Esperando corrección de entrada';
+        return;
+      }
+
+      errDiv.style.display = 'none';
+      errDiv.textContent = '';
+      ultimoEstadoRed = data;
+      trazaActual = data.traza_pasos || [];
+
+      actualizarSelectoresNodos(data.nodos, data.origen, data.destino);
+      renderHeroResultado(data);
+      renderCertificadoMatematico(data);
+      renderKpis(data);
+      renderTablaRutas(data);
+      renderTrazaLog();
+
+      if (animarPasoAPaso && trazaActual.length) {
+        iniciarAnimacionPasos();
+      } else {
+        detenerAnimacion();
+        document.getElementById('btn-pausa').textContent = '⏸ Pausar';
+        if (trazaActual.length) mostrarPaso(trazaActual.length - 1);
+      }
+      document.getElementById('live-status-txt').textContent = 'Sincronizado en tiempo real';
     }
 
-    function renderVeredicto(data) {
-      const box = document.getElementById('veredicto');
-      let cls = 'ok';
-      if (data.es_mutante && data.fallo_detectado) cls = 'vp';
-      else if (data.es_mutante && !data.fallo_detectado) cls = 'fn';
-      else if (!data.es_mutante && data.fallo_detectado) cls = 'vp';
+    function renderHeroResultado(data) {
+      const box = document.getElementById('hero-result');
+      const pathDiv = document.getElementById('hero-path');
+      const costDiv = document.getElementById('hero-cost');
+      const metaDiv = document.getElementById('hero-meta');
+      const decDiv = document.getElementById('hero-decision');
+      const legsDiv = document.getElementById('hero-legs');
+      const u = escHtml(data.unidad || 'km');
 
-      box.className = 'verdict-box ' + cls;
-      box.innerHTML = `
-        <div><strong>Clasificación:</strong> ${data.clasificacion}</div>
-        <div style="margin-top:4px;"><strong>Evaluador:</strong> ${data.veredicto}</div>
-        ${data.excepcion ? `<div style="margin-top:4px; color:#fca5a5;"><strong>Excepción:</strong> ${data.excepcion}</div>` : ''}
+      legsDiv.innerHTML = '';
+      decDiv.style.display = 'none';
+
+      if (data.resumen_grafo.ciclo_negativo_real) {
+        box.className = 'hero-result bad';
+        pathDiv.textContent = 'Alerta: Ciclo de absorción negativa detectado';
+        costDiv.textContent = '-∞';
+        metaDiv.textContent = 'No existe ruta mínima finita; el agente bloqueó la ruta.';
+        decDiv.style.display = 'block';
+        decDiv.innerHTML = '<strong>Decisión recomendada:</strong> Corregir las tarifas/bonos en rojo antes de despachar; la red permite costo infinito negativo.';
+        return;
+      }
+
+      if (!data.ruta_optima || data.distancia_destino === 'inf') {
+        box.className = 'hero-result warn';
+        pathDiv.textContent = `Sin ruta disponible de ${data.origen} a ${data.destino}`;
+        costDiv.textContent = '∞';
+        metaDiv.textContent = 'El destino es inalcanzable en la dirección actual.';
+        decDiv.style.display = 'block';
+        decDiv.innerHTML = '<strong>Decisión recomendada:</strong> Habilitar un enlace de conexión o verificar sentido de vía hacia el destino.';
+        return;
+      }
+
+      box.className = 'hero-result';
+      pathDiv.textContent = data.ruta_optima.join(' → ');
+      costDiv.textContent = `${data.distancia_destino} ${u}`;
+      const numTramos = data.ruta_tramos.length;
+      metaDiv.textContent = `${numTramos} ${numTramos === 1 ? 'tramo' : 'tramos'} · Motor ${data.motor_activo} (${data.tiempo_activo_ms} ms)`;
+
+      if (data.comparativa_decision && data.comparativa_decision.ahorro > 0) {
+        const c = data.comparativa_decision;
+        const pctTxt = c.ahorro_pct !== null ? ` (${c.ahorro_pct}%)` : '';
+        decDiv.style.display = 'block';
+        decDiv.innerHTML = `<strong>Impacto empresarial:</strong> Ahorras <strong>${c.ahorro} ${u}${pctTxt}</strong> frente a la siguiente alternativa (${escHtml(c.alternativa_ruta.join(' → '))}: ${c.alternativa_costo} ${u}).`;
+      }
+
+      if (numTramos === 0) {
+        legsDiv.innerHTML = `<span class="leg-chip">Origen y destino coinciden (${escHtml(data.origen)}).</span>`;
+      } else {
+        data.ruta_tramos.forEach((t, idx) => {
+          const chip = document.createElement('span');
+          chip.className = 'leg-chip';
+          chip.innerHTML = `${idx + 1}. ${escHtml(t.desde)} → ${escHtml(t.hasta)}: <strong>${t.peso} ${u}</strong>`;
+          legsDiv.appendChild(chip);
+        });
+      }
+    }
+
+    function renderCertificadoMatematico(data) {
+      const cert = data.certificado_matematico;
+      const badge = document.getElementById('cert-badge');
+      const list = document.getElementById('cert-list');
+      list.innerHTML = '';
+      if (!cert) return;
+
+      if (cert.tipo === 'ciclo_negativo') {
+        badge.className = cert.valido ? 'pill bad' : 'pill warn';
+        badge.textContent = 'Ciclo Negativo Certificado';
+        const cicloTxt = cert.ciclo && cert.ciclo.length ? cert.ciclo.join(' → ') : 'Detectado por Bellman-Ford';
+        list.innerHTML = `
+          <li class="cert-item bad"><strong>Validador <code>validar_ciclo_negativo</code>:</strong> ${escHtml(cert.mensaje)}</li>
+          <li class="cert-item bad"><strong>Ciclo cerrado:</strong> ${escHtml(cicloTxt)} ${cert.suma_ciclo !== null ? `(suma = <strong>${cert.suma_ciclo}</strong> &lt; 0)` : ''}</li>
+          <li class="cert-item ok"><strong>Contraste NetworkX:</strong> ${cert.consistencia_networkx ? 'Coincide 100% en detección de ciclo negativo.' : 'Discrepancia.'}</li>
+        `;
+        return;
+      }
+
+      badge.className = cert.valido && cert.consistencia_networkx ? 'pill ok' : 'pill bad';
+      badge.textContent = cert.valido && cert.consistencia_networkx ? 'Demostrado ✓' : 'Fallo detectado';
+
+      list.innerHTML = `
+        <li class="cert-item ${cert.origen_cero ? 'ok' : 'bad'}">
+          <strong>1. Condición inicial:</strong> <code>dist[${escHtml(data.origen)}] = 0</code> ${cert.origen_cero ? '✓' : '✗'}
+        </li>
+        <li class="cert-item ${cert.violaciones_relajacion === 0 ? 'ok' : 'bad'}">
+          <strong>2. Cota de relajación <code>∀(u→v): d[v] ≤ d[u] + w</code>:</strong> ${cert.aristas_verificadas} aristas verificadas, <strong>${cert.violaciones_relajacion} violaciones</strong>.
+        </li>
+        <li class="cert-item ${cert.consistencia_networkx ? 'ok' : 'bad'}">
+          <strong>3. Contraste diferencial (NetworkX):</strong> ${cert.consistencia_networkx ? 'Coincidencia exacta (tolerancia ≤ 1e-5).' : 'Discrepancia detectada.'}
+        </li>
       `;
     }
 
-    function renderTablaDist(data) {
-      const tbody = document.getElementById('tabla-dist');
+    function renderKpis(data) {
+      document.getElementById('kpi-motor').textContent = data.motor_activo;
+      const comp = data.dj_rechazado
+        ? `${data.tiempo_bf_ms} ms (BF)`
+        : `${data.tiempo_dj_ms} ms (Dj) vs ${data.tiempo_bf_ms} ms (BF)`;
+      document.getElementById('kpi-tiempo').textContent = comp;
+      document.getElementById('kpi-tamano').textContent = `${data.resumen_grafo.vertices} nodos · ${data.resumen_grafo.aristas} tramos`;
+    }
+
+    function renderTablaRutas(data) {
+      document.getElementById('lbl-origen-tabla').textContent = data.origen;
+      const tbody = document.getElementById('tabla-rutas');
       tbody.innerHTML = '';
-      const nodos = Object.keys(data.escenario.grafo);
-      nodos.forEach(n => {
+      const u = escHtml(data.unidad || 'km');
+
+      if (data.resumen_grafo.ciclo_negativo_real) {
+        tbody.innerHTML = '<tr><td colspan="4" style="color:var(--bad); font-weight:600;">No aplicable mientras exista un ciclo negativo alcanzable.</td></tr>';
+        return;
+      }
+
+      data.rutas_desde_origen.forEach(r => {
         const tr = document.createElement('tr');
-        const d = data.distancias[n] !== undefined ? data.distancias[n] : '—';
-        const p = data.predecesores[n] !== undefined && data.predecesores[n] !== null ? data.predecesores[n] : '—';
-        tr.innerHTML = `<td><strong>${n}</strong></td><td>${d}</td><td>${p}</td>`;
+        if (r.destino === data.destino) tr.className = 'row-selected';
+        tr.style.cursor = 'pointer';
+        tr.title = 'Haz clic para seleccionar como destino';
+        tr.onclick = () => {
+          document.getElementById('sel-destino').value = r.destino;
+          programarCalculo(0);
+        };
+        const distTxt = r.alcanzable ? `<strong>${r.distancia} ${u}</strong>` : '<span class="pill warn">Inalcanzable</span>';
+        const saltosTxt = r.alcanzable ? r.saltos : '—';
+        const rutaTxt = r.alcanzable ? escHtml(r.ruta.join(' → ')) : 'Sin camino dirigido';
+        tr.innerHTML = `
+          <td><strong>${escHtml(r.destino)}</strong></td>
+          <td>${distTxt}</td>
+          <td>${saltosTxt}</td>
+          <td>${rutaTxt}</td>
+        `;
         tbody.appendChild(tr);
       });
     }
 
-    function dibujarGrafo(data) {
-      const svg = document.getElementById('grafo-svg');
-      dibujarGrafoEnSvg(svg, data.escenario.grafo, data.escenario.origen, data.aristas_camino, data.aristas_error);
-    }
-
-    function dibujarGrafoEnSvg(svg, grafo, origen, aristasCamino, aristasError) {
+    function dibujarGrafoEnSvg(svg, grafo, origen, destino, aristasOptima, aristasArbol, aristasError, pasoCtx) {
+      const uid = svg.id || 'svg';
       svg.innerHTML = `
         <defs>
-          <marker id="arrow-normal" markerWidth="8" markerHeight="8" refX="22" refY="3" orient="auto">
-            <path d="M0,0 L0,6 L7,3 z" fill="#64748b" />
+          <marker id="${uid}-arrow-normal" markerWidth="8" markerHeight="8" refX="7" refY="3.5" orient="auto">
+            <path d="M0,0 L0,7 L8,3.5 z" fill="#94a3b8" />
           </marker>
-          <marker id="arrow-ok" markerWidth="8" markerHeight="8" refX="22" refY="3" orient="auto">
-            <path d="M0,0 L0,6 L7,3 z" fill="#22c55e" />
+          <marker id="${uid}-arrow-tree" markerWidth="8" markerHeight="8" refX="7" refY="3.5" orient="auto">
+            <path d="M0,0 L0,7 L8,3.5 z" fill="#16a34a" />
           </marker>
-          <marker id="arrow-err" markerWidth="8" markerHeight="8" refX="22" refY="3" orient="auto">
-            <path d="M0,0 L0,6 L7,3 z" fill="#ef4444" />
+          <marker id="${uid}-arrow-opt" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto">
+            <path d="M0,0 L0,7 L8,3.5 z" fill="#1d4ed8" />
+          </marker>
+          <marker id="${uid}-arrow-eval" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto">
+            <path d="M0,0 L0,7 L8,3.5 z" fill="#d97706" />
+          </marker>
+          <marker id="${uid}-arrow-err" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto">
+            <path d="M0,0 L0,7 L8,3.5 z" fill="#dc2626" />
           </marker>
         </defs>
       `;
 
       const nodosSet = new Set(Object.keys(grafo));
       Object.values(grafo).forEach(adj => Object.keys(adj).forEach(v => nodosSet.add(v)));
-      const nodos = Array.from(nodosSet).sort();
+      const nodos = Array.from(nodosSet);
+      if (nodos.length === 0) return;
 
-      const cx = 320, cy = 170, rx = 220, ry = 110;
+      const W = 660, H = 360;
+      const cx = W / 2, cy = H / 2;
+      const rx = nodos.length <= 2 ? 150 : 230;
+      const ry = nodos.length <= 2 ? 40 : 122;
       const pos = {};
       nodos.forEach((n, idx) => {
-        const ang = (2 * Math.PI * idx) / nodos.length - Math.PI / 2;
+        const ang = (2 * Math.PI * idx) / nodos.length - Math.PI;
         pos[n] = { x: cx + rx * Math.cos(ang), y: cy + ry * Math.sin(ang) };
       });
 
-      const setCamino = new Set((aristasCamino || []).map(a => a[0] + '->' + a[1]));
+      const setOpt = new Set((aristasOptima || []).map(a => a[0] + '->' + a[1]));
+      const setArbol = new Set((aristasArbol || []).map(a => a[0] + '->' + a[1]));
       const setError = new Set((aristasError || []).map(a => a[0] + '->' + a[1]));
+      const evalKey = pasoCtx && pasoCtx.aristaEvaluada ? (pasoCtx.aristaEvaluada[0] + '->' + pasoCtx.aristaEvaluada[1]) : null;
+      const nodoActivo = pasoCtx && pasoCtx.nodoActual ? pasoCtx.nodoActual : null;
+      const clickable = pasoCtx && pasoCtx.clickable;
+
+      const esBidireccional = (u, v) => grafo[v] && grafo[v][u] !== undefined;
+      const anchoNodo = n => Math.max(66, n.length * 8.2 + 22);
+      const altoNodo = 34;
+
+      function puntoBorde(p, ux, uy, halfW, halfH, extra) {
+        const tx = Math.abs(ux) > 1e-6 ? (halfW + extra) / Math.abs(ux) : 1e9;
+        const ty = Math.abs(uy) > 1e-6 ? (halfH + extra) / Math.abs(uy) : 1e9;
+        const t = Math.min(tx, ty);
+        return { x: p.x + ux * t, y: p.y + uy * t };
+      }
 
       Object.entries(grafo).forEach(([u, adj]) => {
         Object.entries(adj).forEach(([v, w]) => {
           const p1 = pos[u], p2 = pos[v];
           const key = u + '->' + v;
+          const esEval = evalKey === key;
           const esErr = setError.has(key);
-          const esOk = setCamino.has(key);
-          const color = esErr ? '#ef4444' : (esOk ? '#22c55e' : '#64748b');
-          const marker = esErr ? 'url(#arrow-err)' : (esOk ? 'url(#arrow-ok)' : 'url(#arrow-normal)');
-          const width = (esErr || esOk) ? 3 : 1.6;
+          const esOpt = setOpt.has(key);
+          const esTree = !esOpt && setArbol.has(key);
 
-          const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-          line.setAttribute('x1', p1.x); line.setAttribute('y1', p1.y);
-          line.setAttribute('x2', p2.x); line.setAttribute('y2', p2.y);
-          line.setAttribute('stroke', color);
-          line.setAttribute('stroke-width', width);
-          if (esErr) line.setAttribute('stroke-dasharray', '6,4');
-          line.setAttribute('marker-end', marker);
-          svg.appendChild(line);
+          const color = esEval ? '#d97706' : (esErr ? '#dc2626' : (esOpt ? '#1d4ed8' : (esTree ? '#16a34a' : '#94a3b8')));
+          const marker = esEval ? `url(#${uid}-arrow-eval)` : (esErr ? `url(#${uid}-arrow-err)` : (esOpt ? `url(#${uid}-arrow-opt)` : (esTree ? `url(#${uid}-arrow-tree)` : `url(#${uid}-arrow-normal)`)));
+          const width = (esEval || esOpt) ? 4 : (esErr ? 3.2 : (esTree ? 2.4 : 1.6));
 
-          const mx = (p1.x + p2.x) / 2 + (p1.y - p2.y) * 0.08;
-          const my = (p1.y + p2.y) / 2 + (p2.x - p1.x) * 0.08;
+          const dx = p2.x - p1.x;
+          const dy = p2.y - p1.y;
+          const dist = Math.hypot(dx, dy) || 1;
+          const ux = dx / dist, uy = dy / dist;
+
+          const pIni = puntoBorde(p1, ux, uy, anchoNodo(u) / 2, altoNodo / 2, 2);
+          const pFin = puntoBorde(p2, -ux, -uy, anchoNodo(v) / 2, altoNodo / 2, 6);
+          const sx = pIni.x, sy = pIni.y;
+          const ex = pFin.x, ey = pFin.y;
+
+          const curva = esBidireccional(u, v) ? 28 : 10;
+          const nx = -uy, ny = ux;
+          const ctrlX = (sx + ex) / 2 + nx * curva;
+          const ctrlY = (sy + ey) / 2 + ny * curva;
+
+          const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          path.setAttribute('d', `M ${sx} ${sy} Q ${ctrlX} ${ctrlY} ${ex} ${ey}`);
+          path.setAttribute('fill', 'none');
+          path.setAttribute('stroke', color);
+          path.setAttribute('stroke-width', width);
+          if (esErr) path.setAttribute('stroke-dasharray', '6,4');
+          if (!esEval && !esOpt && !esErr && !esTree) path.setAttribute('opacity', '0.75');
+          path.setAttribute('marker-end', marker);
+          svg.appendChild(path);
+
+          const lx = 0.25 * sx + 0.5 * ctrlX + 0.25 * ex;
+          const ly = 0.25 * sy + 0.5 * ctrlY + 0.25 * ey;
+          const labelStr = String(w);
+          const pillW = Math.max(26, labelStr.length * 8 + 10);
+
+          const bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+          bg.setAttribute('x', lx - pillW / 2);
+          bg.setAttribute('y', ly - 10);
+          bg.setAttribute('width', pillW);
+          bg.setAttribute('height', 19);
+          bg.setAttribute('rx', 6);
+          bg.setAttribute('fill', esEval ? '#fef3c7' : (esOpt ? '#dbeafe' : (esErr ? '#fee2e2' : '#ffffff')));
+          bg.setAttribute('stroke', esEval ? '#d97706' : (esOpt ? '#1d4ed8' : (esErr ? '#dc2626' : '#cbd5e1')));
+          bg.setAttribute('stroke-width', (esEval || esOpt) ? 1.8 : 1);
+          svg.appendChild(bg);
+
           const txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-          txt.setAttribute('x', mx); txt.setAttribute('y', my);
-          txt.setAttribute('fill', esErr ? '#fca5a5' : '#cbd5e1');
-          txt.setAttribute('font-size', '12');
-          txt.setAttribute('font-weight', 'bold');
+          txt.setAttribute('x', lx);
+          txt.setAttribute('y', ly + 3.5);
+          txt.setAttribute('fill', esEval ? '#92400e' : (esErr ? '#991b1b' : (esOpt ? '#1e3a8a' : '#0f172a')));
+          txt.setAttribute('font-size', '11.5');
+          txt.setAttribute('font-weight', '700');
           txt.setAttribute('text-anchor', 'middle');
-          txt.textContent = w;
+          txt.textContent = labelStr;
           svg.appendChild(txt);
         });
       });
@@ -428,110 +1789,80 @@ C -> D : 3</textarea>
       nodos.forEach(n => {
         const p = pos[n];
         const esOrigen = n === origen;
-        const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-        c.setAttribute('cx', p.x); c.setAttribute('cy', p.y); c.setAttribute('r', 20);
-        c.setAttribute('fill', esOrigen ? '#0284c7' : '#1e293b');
-        c.setAttribute('stroke', esOrigen ? '#38bdf8' : '#94a3b8');
-        c.setAttribute('stroke-width', 2.5);
-        svg.appendChild(c);
+        const esDestino = n === destino;
+        const esActivo = n === nodoActivo;
+        const wNode = anchoNodo(n);
+        const hNode = altoNodo;
+
+        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        if (clickable) {
+          g.style.cursor = 'pointer';
+          g.onclick = () => {
+            if (clickModo === 'origen') document.getElementById('sel-origen').value = n;
+            else document.getElementById('sel-destino').value = n;
+            programarCalculo(0);
+          };
+        }
+
+        if (esActivo) {
+          const halo = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+          halo.setAttribute('x', p.x - wNode / 2 - 5);
+          halo.setAttribute('y', p.y - hNode / 2 - 5);
+          halo.setAttribute('width', wNode + 10);
+          halo.setAttribute('height', hNode + 10);
+          halo.setAttribute('rx', 16);
+          halo.setAttribute('fill', 'none');
+          halo.setAttribute('stroke', '#f59e0b');
+          halo.setAttribute('stroke-width', 3);
+          g.appendChild(halo);
+        }
+
+        const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        rect.setAttribute('x', p.x - wNode / 2);
+        rect.setAttribute('y', p.y - hNode / 2);
+        rect.setAttribute('width', wNode);
+        rect.setAttribute('height', hNode);
+        rect.setAttribute('rx', 12);
+        rect.setAttribute('fill', esOrigen ? '#1d4ed8' : (esDestino ? '#059669' : '#ffffff'));
+        rect.setAttribute('stroke', esActivo ? '#d97706' : (esOrigen ? '#1e3a8a' : (esDestino ? '#047857' : '#475569')));
+        rect.setAttribute('stroke-width', (esOrigen || esDestino || esActivo) ? 2.5 : 1.8);
+        g.appendChild(rect);
 
         const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-        t.setAttribute('x', p.x); t.setAttribute('y', p.y + 4);
-        t.setAttribute('fill', '#fff');
-        t.setAttribute('font-size', '13');
-        t.setAttribute('font-weight', 'bold');
+        t.setAttribute('x', p.x);
+        t.setAttribute('y', p.y + 4.5);
+        t.setAttribute('fill', (esOrigen || esDestino) ? '#ffffff' : '#0f172a');
+        t.setAttribute('font-size', '12.5');
+        t.setAttribute('font-weight', '700');
         t.setAttribute('text-anchor', 'middle');
         t.textContent = n;
-        svg.appendChild(t);
+        g.appendChild(t);
+
+        svg.appendChild(g);
       });
     }
 
-    function cargarPreset(tipo) {
-      const txt = document.getElementById('txt-aristas');
-      const org = document.getElementById('inp-origen');
-      if (tipo === 'normal') {
-        txt.value = 'A -> B : 2\nA -> C : 6\nB -> C : 2\nB -> D : 5\nC -> D : 1';
-        org.value = 'A';
-      } else if (tipo === 'negativo') {
-        txt.value = 'A -> B : 4\nA -> C : 10\nB -> C : -2\nC -> D : 3';
-        org.value = 'A';
-      } else if (tipo === 'ciclo') {
-        txt.value = 'A -> B : 1\nB -> C : -4\nC -> B : -1';
-        org.value = 'A';
-      } else if (tipo === 'cadena') {
-        txt.value = 'E -> F : 1\nD -> E : 1\nC -> D : 1\nB -> C : 1\nA -> B : 1';
-        org.value = 'A';
-      }
-      auditarLibre();
-    }
-
-    async function auditarLibre() {
-      const aristas_texto = document.getElementById('txt-aristas').value;
-      const origen = document.getElementById('inp-origen').value;
-      const errDiv = document.getElementById('libre-error');
-      errDiv.textContent = '';
-
-      const resp = await fetch('/api/auditar_libre', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ aristas_texto, origen })
-      });
-      const data = await resp.json();
-      if (data.error) {
-        errDiv.textContent = data.error;
-        return;
-      }
-
-      const r = data.resumen_grafo;
-      document.getElementById('libre-resumen').innerHTML =
-        `|V|=${r.vertices}, |E|=${r.aristas} | Pesos negativos: <strong>${r.tiene_negativos ? 'Sí' : 'No'}</strong> | Ciclo negativo alcanzable: <strong>${r.ciclo_negativo_real ? 'Sí' : 'No'}</strong>`;
-
-      const hipDiv = document.getElementById('libre-hipotesis');
-      hipDiv.innerHTML = '';
-      data.hipotesis.forEach(h => {
-        const box = document.createElement('div');
-        box.className = 'verdict-box ' + (h.aceptada ? 'ok' : 'fn');
-        box.style.marginBottom = '8px';
-        box.innerHTML = `
-          <div><strong>${h.id} (${h.aceptada ? 'ACEPTADA' : 'NO CUMPLIDA / PARCIAL'}):</strong> ${h.enunciado}</div>
-          <div style="font-size:0.82rem; color:var(--muted); margin-top:3px;">${h.evidencia}</div>
-        `;
-        hipDiv.appendChild(box);
-      });
-
-      const mutBody = document.getElementById('libre-mutantes');
-      mutBody.innerHTML = '';
-      data.mutantes.forEach(m => {
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-          <td><code>${m.id}</code></td>
-          <td><span class="pill ${m.clasificacion === 'VP' ? 'vp' : 'fn'}">${m.clasificacion}</span></td>
-          <td style="font-size:0.8rem;">${m.motivo}</td>
-        `;
-        mutBody.appendChild(tr);
-      });
-
-      const svgLibre = document.getElementById('grafo-libre-svg');
-      dibujarGrafoEnSvg(svgLibre, data.grafo, data.origen, data.aristas_camino, data.aristas_error);
-    }
-
+    // --- TAB 2: AUDITORÍA DE DEFECTOS ---
     function renderCiclo(iteraciones) {
       const cont = document.getElementById('tarjetas-iteraciones');
       cont.innerHTML = '';
-      iteraciones.forEach(it => {
+      (iteraciones || []).forEach(it => {
         const m = it.mutantes;
         const div = document.createElement('div');
         div.className = 'card';
         div.innerHTML = `
-          <h2>Iteración ${it.iteracion} — ${it.parada_alcanzada ? 'Parada alcanzada' : 'Continúa ciclo'}</h2>
-          <p style="font-size:0.86rem; color:var(--muted);">${it.hipotesis}</p>
-          <p><strong>Métricas:</strong> VP=${m.vp}/${m.total} | FP=${m.fp} | FN=${m.fn}</p>
-          <p style="font-size:0.85rem;"><strong>Juicio humano:</strong> ${it.anatomia_agente.juicio_humano.decision}</p>
+          <h2>
+            <span>Iteración ${it.iteracion} — ${it.parada_alcanzada ? 'Parada alcanzada' : 'Continúa ciclo'}</span>
+            <span class="pill ${it.parada_alcanzada ? 'ok' : 'warn'}">VP=${m.vp}/${m.total} · FN=${m.fn}</span>
+          </h2>
+          <p style="font-size:0.86rem; color:var(--muted); margin:6px 0;">${escHtml(it.hipotesis)}</p>
+          <p style="font-size:0.86rem; margin:6px 0;"><strong>Métricas:</strong> VP=${m.vp}/${m.total} | FP=${m.fp} | FN=${m.fn}</p>
+          <p style="font-size:0.84rem; margin:6px 0 0;"><strong>Juicio humano:</strong> ${escHtml(it.anatomia_agente.juicio_humano.decision)}</p>
         `;
         cont.appendChild(div);
       });
 
-      if (iteraciones.length >= 2) {
+      if (iteraciones && iteraciones.length >= 2) {
         const d1 = iteraciones[0].mutantes.detalle;
         const d2 = iteraciones[1].mutantes.detalle;
         const tbody = document.getElementById('tabla-matriz');
@@ -540,18 +1871,66 @@ C -> D : 3</textarea>
           const m1 = d1[i];
           const tr = document.createElement('tr');
           tr.innerHTML = `
-            <td><code>${m2.id}</code></td>
-            <td>${m2.algoritmo}</td>
-            <td>${m2.error}</td>
-            <td><span class="pill ${m1.clasificacion === 'VP' ? 'vp' : 'fn'}">${m1.clasificacion}</span></td>
-            <td><span class="pill ${m2.clasificacion === 'VP' ? 'vp' : 'fn'}">${m2.clasificacion}</span></td>
-            <td style="font-size:0.8rem;">${m2.motivo}</td>
+            <td><code>${escHtml(m2.id)}</code></td>
+            <td>${escHtml(m2.algoritmo)}</td>
+            <td>${escHtml(m2.error)}</td>
+            <td><span class="pill ${m1.clasificacion === 'VP' ? 'ok' : 'bad'}">${escHtml(m1.clasificacion)}</span></td>
+            <td><span class="pill ${m2.clasificacion === 'VP' ? 'ok' : 'bad'}">${escHtml(m2.clasificacion)}</span></td>
+            <td style="font-size:0.8rem;">${escHtml(m2.motivo)}</td>
           `;
           tbody.appendChild(tr);
         });
       }
     }
 
+    async function auditarDefectoEnVivo() {
+      const escenario_id = document.getElementById('sel-escenario').value;
+      const objetivo_id = document.getElementById('sel-objetivo').value;
+      if (!escenario_id || !objetivo_id) return;
+
+      const resp = await fetch('/api/auditar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ escenario_id, objetivo_id })
+      });
+      const data = await resp.json();
+
+      const box = document.getElementById('veredicto-defecto');
+      let cls = 'ok';
+      if (data.es_mutante && data.fallo_detectado) cls = 'bad';
+      else if (data.es_mutante && !data.fallo_detectado) cls = 'warn';
+      else if (!data.es_mutante && data.fallo_detectado) cls = 'bad';
+
+      box.className = 'verdict-box ' + cls;
+      box.innerHTML = `
+        <div><strong>Clasificación del Agente:</strong> ${escHtml(data.clasificacion)}</div>
+        <div style="margin-top:4px;"><strong>Evidencia determinista:</strong> ${escHtml(data.veredicto)}</div>
+        ${data.excepcion ? `<div style="margin-top:4px; color:var(--bad);"><strong>Excepción:</strong> ${escHtml(data.excepcion)}</div>` : ''}
+      `;
+
+      const tbody = document.getElementById('tabla-dist-defecto');
+      tbody.innerHTML = '';
+      Object.keys(data.escenario.grafo).forEach(n => {
+        const tr = document.createElement('tr');
+        const d = data.distancias[n] !== undefined ? data.distancias[n] : '—';
+        const p = data.predecesores[n] !== undefined && data.predecesores[n] !== null ? data.predecesores[n] : '—';
+        tr.innerHTML = `<td><strong>${escHtml(n)}</strong></td><td>${escHtml(d)}</td><td>${escHtml(p)}</td>`;
+        tbody.appendChild(tr);
+      });
+
+      dibujarGrafoEnSvg(
+        document.getElementById('grafo-defecto-svg'),
+        data.escenario.grafo,
+        data.escenario.origen,
+        null,
+        [],
+        data.aristas_camino,
+        data.aristas_error,
+        { clickable: false }
+      );
+    }
+
+    // --- TAB 3: REPRODUCIBILIDAD Y EXPERIMENTOS ---
     function renderExperimento(exp) {
       const tbody = document.getElementById('tabla-exp');
       tbody.innerHTML = '';
@@ -560,10 +1939,10 @@ C -> D : 3</textarea>
         lista.forEach(row => {
           const tr = document.createElement('tr');
           tr.innerHTML = `
-            <td>${row.titulo_familia}</td>
+            <td>${escHtml(row.titulo_familia)}</td>
             <td>${row.v}</td>
             <td>${row.e}</td>
-            <td>${row.algoritmo}</td>
+            <td><strong>${escHtml(row.algoritmo)}</strong></td>
             <td><strong>${row.mediana_ms}</strong></td>
             <td>${row.iqr_ms}</td>
           `;
@@ -574,13 +1953,62 @@ C -> D : 3</textarea>
 
     async function correrPytest() {
       const pre = document.getElementById('pytest-out');
-      pre.textContent = 'Ejecutando pytest -v...';
+      const badge = document.getElementById('pytest-badge');
+      badge.innerHTML = '<span class="pill warn">Ejecutando 26 pruebas...</span>';
+      pre.textContent = 'Ejecutando suite completa (pytest -v)...';
       const resp = await fetch('/api/pytest', { method: 'POST' });
       const data = await resp.json();
+      if (data.returncode === 0) {
+        badge.innerHTML = '<span class="pill ok">✓ 26 / 26 pruebas aprobadas</span>';
+      } else {
+        badge.innerHTML = '<span class="pill bad">✗ Se detectaron fallos en las pruebas</span>';
+      }
       pre.textContent = data.stdout;
     }
 
-    cargarEstado();
+    async function cargarEstadoInicial() {
+      const resp = await fetch('/api/estado');
+      const estado = await resp.json();
+
+      const selEsc = document.getElementById('sel-escenario');
+      selEsc.innerHTML = '';
+      (estado.escenarios || []).forEach(e => {
+        const opt = document.createElement('option');
+        opt.value = e.id;
+        opt.textContent = `${e.id} (${e.familia})`;
+        selEsc.appendChild(opt);
+      });
+      if ((estado.escenarios || []).some(e => e.id === 'E5_CADENA_INVERSA_ADVERSA')) {
+        selEsc.value = 'E5_CADENA_INVERSA_ADVERSA';
+      }
+
+      const selObj = document.getElementById('sel-objetivo');
+      selObj.innerHTML = '';
+      ['Dijkstra', 'Bellman-Ford'].forEach(alg => {
+        const opt = document.createElement('option');
+        opt.value = alg;
+        opt.textContent = `✓ ${alg} (Referencia Correcta)`;
+        selObj.appendChild(opt);
+      });
+      (estado.mutantes || []).forEach(m => {
+        const opt = document.createElement('option');
+        opt.value = m.id;
+        opt.textContent = `⚠ ${m.id} — ${m.algoritmo}`;
+        selObj.appendChild(opt);
+      });
+      if ((estado.mutantes || []).some(m => m.id === 'M1_BF_SUTIL_V_MENOS_2')) {
+        selObj.value = 'M1_BF_SUTIL_V_MENOS_2';
+      }
+
+      renderCiclo(estado.iteraciones);
+      renderExperimento(estado.experimento);
+      await auditarDefectoEnVivo();
+    }
+
+    document.getElementById('txt-aristas').addEventListener('input', () => programarCalculo(220));
+
+    cargarPreset('vial', document.querySelector('[data-preset="vial"]'));
+    cargarEstadoInicial();
   </script>
 </body>
 </html>

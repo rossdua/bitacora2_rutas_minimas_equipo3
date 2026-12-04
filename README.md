@@ -6,14 +6,14 @@ Proyecto Integrador (Grupo 3 — Maestría en TI, UNEG). Audita implementaciones
 - **Generador:** `mutants/mutants.py` (6 mutantes, incluyendo el mutante sutil `M1_BF_SUTIL_V_MENOS_2`) y escenarios evolutivos en `agent/agente_auditoria.py` (Iteración 1 base + Iteración 2 adversa).
 - **Ejecutor:** `agent/agente_auditoria.py` y `tests/` en entorno local aislado (`red_habilitada: false`, `credenciales_externas: false`).
 - **Evaluador:** `validators/validators.py` (`validar_ruta_y_relajacion` y `validar_ciclo_negativo`), `pytest`, `Hypothesis` y pruebas diferenciales contra `NetworkX`.
-- **Registro:** `logs/auditoria_log.jsonl`, `bitacora/bitacora_consolidada.md`, `report/informe_tecnico.pdf` y etiqueta Git `v1.0-final`.
+- **Registro:** `logs/auditoria_log.jsonl`, `logs/registro_ia.md`, `bitacora/bitacora_consolidada.md`, `report/informe_tecnico.pdf` y etiqueta Git `v1.0-final`.
 - **Juicio humano:** A cargo del Equipo 3; ninguna decisión técnica se delega a la IA.
 
 ## Nivel de IA y entorno
 - **Disponibilidad de IA declarada:** **Nivel B** (asistencia de IA revisada, inspeccionada y verificada independientemente por el equipo).
 - **Semáforo de uso:** **Ámbar**.
 - **Entorno aislado:** Sí (sin red ni credenciales externas durante pruebas, agente y experimentos).
-- **Dependencias fijadas:** Ver `requirements.txt` (`pytest==9.2.0`, `hypothesis==6.170.27`, `networkx==3.7`, `matplotlib==3.11.2`).
+- **Dependencias fijadas:** Ver `requirements.txt` (`pytest==9.2.0`, `hypothesis==6.170.27`, `networkx==3.7`, `matplotlib==3.11.2`, `numpy==2.2.6`).
 
 ## Instalación y ejecución desde clon limpio
 ```bash
@@ -34,6 +34,7 @@ El comando único `make_all.py` reproduce en secuencia:
 - `validators/` — validadores deterministas y certificados.
 - `tests/` — suite `pytest` (unitarias, negativas, `Hypothesis` y diferenciales).
 - `experiments/` — scripts reproducibles, datos crudos y gráficas.
-- `logs/` — registro JSONL de iteraciones del agente.
+- `logs/` — registro JSONL de iteraciones del agente y bitácora de prompts (`registro_ia.md`).
+- `ui/` — interfaz web local (100% offline) para cálculo paso a paso, certificados y auditoría de mutantes (`ui/app_visual.py`).
 - `bitacora/` — avance Producto 1 y bitácora consolidada final.
-- `report/` — informe técnico PDF (`v1.0-final`).
+- `report/` — informe técnico PDF (`v1.0-final`) y guía de defensa.

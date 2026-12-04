@@ -1,14 +1,17 @@
 # -*- coding: utf-8 -*-
 """Interfaz gráfica web local (100% offline, sin dependencias extra) para el Agente de Auditoría."""
 
+import heapq
 import json
+import math
 import os
 import subprocess
 import sys
 import threading
+import time
 import webbrowser
 from http.server import BaseHTTPRequestHandler, HTTPServer
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 import networkx as nx
 
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -25,9 +28,13 @@ from algorithms.ejercico_rutas_minimas import (  # noqa: E402
     NegativeWeightError,
     bellman_ford,
     dijkstra,
+    reconstruir_ruta,
 )
 from mutants.mutants import MUTANTES  # noqa: E402
-from validators.validators import validar_ruta_y_relajacion  # noqa: E402
+from validators.validators import (  # noqa: E402
+    validar_ciclo_negativo,
+    validar_ruta_y_relajacion,
+)
 
 DIR_UI = os.path.dirname(os.path.abspath(__file__))
 
@@ -127,13 +134,14 @@ def _auditar_individual(escenario_id: str, objetivo_id: str) -> Dict[str, Any]:
 
 
 def _parsear_aristas(texto: str) -> Tuple[Dict[str, Dict[str, float]], str]:
-    """Parsea líneas como 'A -> B : 3', 'A, B, 3' o 'A B 3' hacia un GrafoRed."""
+    """Parsea líneas como 'A -> B : 3', 'A <-> B : 3', 'A, B, 3' o 'A B 3' hacia un GrafoRed."""
     grafo: Dict[str, Dict[str, float]] = {}
     for num_linea, raw in enumerate(texto.splitlines(), start=1):
         linea = raw.strip()
         if not linea or linea.startswith("#"):
             continue
-        limpia = linea.replace("->", " ").replace(":", " ").replace(",", " ")
+        bidireccional = "<->" in linea
+        limpia = linea.replace("<->", " ").replace("->", " ").replace(":", " ").replace(",", " ")
         partes = limpia.split()
         if len(partes) == 1:
             grafo.setdefault(partes[0], {})
@@ -143,24 +151,371 @@ def _parsear_aristas(texto: str) -> Tuple[Dict[str, Dict[str, float]], str]:
                 w = float(w_str)
             except ValueError:
                 return {}, f"Línea {num_linea}: peso inválido '{w_str}'."
+            if not math.isfinite(w):
+                return {}, f"Línea {num_linea}: el peso debe ser un número finito."
             grafo.setdefault(u, {})[v] = w
             grafo.setdefault(v, {})
+            if bidireccional:
+                grafo[v][u] = w
         else:
-            return {}, f"Línea {num_linea}: formato no reconocido '{raw}'. Usa 'A -> B : 3'."
+            return {}, f"Línea {num_linea}: formato no reconocido '{raw}'. Usa 'Origen -> Destino : Peso'."
     if not grafo:
-        return {}, "Ingresa al menos un nodo o una arista."
+        return {}, "Ingresa al menos un nodo o una conexión."
     return grafo, ""
 
 
-def _auditar_grafo_libre(aristas_texto: str, origen: str) -> Dict[str, Any]:
-    """Ejecuta generación de hipótesis, evaluación diferencial y mutantes en tiempo real."""
+def _aristas_arbol(dist: Dict[Any, float], prev: Dict[Any, Any]) -> List[List[str]]:
+    """Extrae las aristas activas del árbol de predecesores."""
+    return [
+        [str(p), str(nodo)]
+        for nodo, p in prev.items()
+        if p is not None and dist.get(nodo, float("inf")) != float("inf")
+    ]
+
+
+def _crear_paso(
+    indice: int,
+    titulo: str,
+    detalle: str,
+    estado: str,
+    dist: Dict[Any, float],
+    prev: Dict[Any, Any],
+    nodo_actual: Optional[str] = None,
+    arista_evaluada: Optional[List[str]] = None,
+) -> Dict[str, Any]:
+    """Construye un snapshot serializable de un paso del algoritmo."""
+    return {
+        "indice": indice,
+        "titulo": titulo,
+        "detalle": detalle,
+        "estado": estado,
+        "nodo_actual": nodo_actual,
+        "arista_evaluada": arista_evaluada,
+        "aristas_relajadas": _aristas_arbol(dist, prev),
+        "distancias": _serializar_dist(dist),
+        "predecesores": {str(k): (None if v is None else str(v)) for k, v in prev.items()},
+    }
+
+
+def _fmt_dist(val: float, unidad: str) -> str:
+    return "∞" if val == float("inf") else f"{round(val, 4):g} {unidad}"
+
+
+def _trazar_pasos_algoritmo(
+    grafo: Dict[str, Dict[str, float]],
+    origen: str,
+    destino: str,
+    motor: str,
+    unidad: str,
+    ruta_optima: Optional[List[str]],
+    ciclo_negativo: bool,
+) -> List[Dict[str, Any]]:
+    """Genera la secuencia paso a paso del cálculo de ruta para el motor activo."""
+    vertices = list(grafo.keys())
+    for u in grafo:
+        for v in grafo[u]:
+            if v not in vertices:
+                vertices.append(v)
+
+    dist: Dict[Any, float] = {v: float("inf") for v in vertices}
+    prev: Dict[Any, Optional[Any]] = {v: None for v in vertices}
+    if origen in dist:
+        dist[origen] = 0.0
+
+    pasos: List[Dict[str, Any]] = []
+
+    if motor == "Dijkstra":
+        pasos.append(
+            _crear_paso(
+                1,
+                "1. Selección de motor: Dijkstra",
+                f"Todos los tramos tienen costo >= 0. Se inicia con cola de prioridad (Min-Heap) en '{origen}' = 0 {unidad} y el resto en ∞.",
+                "info",
+                dist,
+                prev,
+                nodo_actual=origen,
+            )
+        )
+        cola: List[Tuple[float, Any]] = [(0.0, origen)]
+        visitados = set()
+        while cola:
+            costo_u, u = heapq.heappop(cola)
+            if costo_u > dist[u] or u in visitados:
+                continue
+            visitados.add(u)
+
+            es_dest = u == destino
+            pasos.append(
+                _crear_paso(
+                    len(pasos) + 1,
+                    f"Explorando nodo '{u}' ({_fmt_dist(dist[u], unidad)})",
+                    (
+                        f"Se extrae '{u}' de la cola de prioridad como nodo más cercano disponible."
+                        + (f" Al alcanzar '{destino}', su distancia mínima queda asegurada." if es_dest else "")
+                    ),
+                    "mejora" if es_dest else "info",
+                    dist,
+                    prev,
+                    nodo_actual=str(u),
+                )
+            )
+
+            for v, peso in grafo.get(u, {}).items():
+                nueva = dist[u] + peso
+                anterior = dist[v]
+                if nueva < anterior:
+                    dist[v] = nueva
+                    prev[v] = u
+                    heapq.heappush(cola, (nueva, v))
+                    pasos.append(
+                        _crear_paso(
+                            len(pasos) + 1,
+                            f"Mejora encontrada: {u} → {v}",
+                            f"Relajación exitosa: {_fmt_dist(dist[u], unidad)} + {peso:g} {unidad} = {_fmt_dist(nueva, unidad)} (mejora {_fmt_dist(anterior, unidad)}). Predecesor de '{v}' ahora es '{u}'.",
+                            "mejora",
+                            dist,
+                            prev,
+                            nodo_actual=str(u),
+                            arista_evaluada=[str(u), str(v)],
+                        )
+                    )
+                else:
+                    pasos.append(
+                        _crear_paso(
+                            len(pasos) + 1,
+                            f"Tramo descartado: {u} → {v}",
+                            f"No mejora: {_fmt_dist(dist[u], unidad)} + {peso:g} {unidad} = {_fmt_dist(nueva, unidad)} no supera el mejor actual de '{v}' ({_fmt_dist(anterior, unidad)}).",
+                            "sin_cambio",
+                            dist,
+                            prev,
+                            nodo_actual=str(u),
+                            arista_evaluada=[str(u), str(v)],
+                        )
+                    )
+    else:
+        pasos.append(
+            _crear_paso(
+                1,
+                "1. Selección de motor: Bellman-Ford",
+                f"Se detectaron pesos negativos (bonos/créditos). Se ejecutarán hasta {max(len(vertices) - 1, 1)} pasadas de relajación y verificación de ciclo negativo, partiendo de '{origen}' = 0 {unidad}.",
+                "info",
+                dist,
+                prev,
+                nodo_actual=origen,
+            )
+        )
+        aristas = [(u, v, w) for u in grafo for v, w in grafo[u].items()]
+        for ronda in range(1, max(len(vertices), 1)):
+            hubo_cambio = False
+            for u, v, peso in aristas:
+                if dist[u] == float("inf"):
+                    continue
+                nueva = dist[u] + peso
+                anterior = dist[v]
+                if nueva < anterior:
+                    dist[v] = nueva
+                    prev[v] = u
+                    hubo_cambio = True
+                    pasos.append(
+                        _crear_paso(
+                            len(pasos) + 1,
+                            f"Pasada {ronda}: mejora en {u} → {v}",
+                            f"Relajación exitosa: {_fmt_dist(dist[u], unidad)} + ({peso:g}) = {_fmt_dist(nueva, unidad)} < {_fmt_dist(anterior, unidad)}.",
+                            "mejora",
+                            dist,
+                            prev,
+                            nodo_actual=str(u),
+                            arista_evaluada=[str(u), str(v)],
+                        )
+                    )
+                elif len(pasos) < 40:
+                    pasos.append(
+                        _crear_paso(
+                            len(pasos) + 1,
+                            f"Pasada {ronda}: sin mejora en {u} → {v}",
+                            f"Evaluado {_fmt_dist(dist[u], unidad)} + ({peso:g}) = {_fmt_dist(nueva, unidad)} frente a {_fmt_dist(anterior, unidad)}.",
+                            "sin_cambio",
+                            dist,
+                            prev,
+                            nodo_actual=str(u),
+                            arista_evaluada=[str(u), str(v)],
+                        )
+                    )
+            if not hubo_cambio:
+                pasos.append(
+                    _crear_paso(
+                        len(pasos) + 1,
+                        f"Convergencia temprana en pasada {ronda}",
+                        "Ningún tramo mejoró en esta pasada completa; las distancias ya alcanzaron su mínimo.",
+                        "info",
+                        dist,
+                        prev,
+                    )
+                )
+                break
+
+        # Pasada V: verificación de ciclo negativo
+        arista_ciclo = None
+        for u, v, peso in aristas:
+            if dist[u] != float("inf") and dist[u] + peso < dist[v]:
+                arista_ciclo = [str(u), str(v)]
+                break
+        if arista_ciclo or ciclo_negativo:
+            pasos.append(
+                _crear_paso(
+                    len(pasos) + 1,
+                    "Alerta: Ciclo de absorción negativa detectado",
+                    f"En la pasada de verificación V, el enlace {arista_ciclo[0] if arista_ciclo else '?'} → {arista_ciclo[1] if arista_ciclo else '?'} sigue reduciendo el costo indefinidamente. El motor detiene el cálculo.",
+                    "alerta",
+                    dist,
+                    prev,
+                    arista_evaluada=arista_ciclo,
+                )
+            )
+            return pasos
+
+    if ruta_optima:
+        pasos.append(
+            _crear_paso(
+                len(pasos) + 1,
+                f"Ruta óptima confirmada: {' → '.join(ruta_optima)}",
+                f"Costo total mínimo hacia '{destino}': {_fmt_dist(dist.get(destino, float('inf')), unidad)}. Validado contra NetworkX.",
+                "final",
+                dist,
+                prev,
+                nodo_actual=destino,
+            )
+        )
+    else:
+        pasos.append(
+            _crear_paso(
+                len(pasos) + 1,
+                f"Destino '{destino}' inalcanzable",
+                f"No existe ningún camino dirigido desde '{origen}' hasta '{destino}'.",
+                "alerta",
+                dist,
+                prev,
+            )
+        )
+    return pasos
+
+
+def _construir_certificado_y_decision(
+    grafo: Dict[str, Dict[str, float]],
+    g_nx: nx.DiGraph,
+    origen: str,
+    destino: str,
+    dist_activa: Dict[Any, float],
+    ruta_optima: Optional[List[str]],
+    distancia_destino: Any,
+    ciclo_negativo_real: bool,
+    valido_mat: bool,
+    dif_ok: bool,
+) -> Tuple[Dict[str, Any], Optional[Dict[str, Any]]]:
+    """Genera el certificado matemático formal y la comparativa de ahorro para decisiones."""
+    if ciclo_negativo_real:
+        ciclo: List[str] = []
+        suma_ciclo = None
+        cert_ok = False
+        cert_msg = "Ciclo negativo detectado."
+        try:
+            ciclo = [str(n) for n in nx.find_negative_cycle(g_nx, origen)]
+            cert_ok, cert_msg = validar_ciclo_negativo(grafo, ciclo)
+            suma_ciclo = round(
+                sum(grafo[ciclo[i]][ciclo[i + 1]] for i in range(len(ciclo) - 1)), 4
+            )
+        except Exception:
+            pass
+        return (
+            {
+                "tipo": "ciclo_negativo",
+                "valido": cert_ok,
+                "ciclo": ciclo,
+                "suma_ciclo": suma_ciclo,
+                "mensaje": cert_msg,
+                "consistencia_networkx": dif_ok,
+            },
+            None,
+        )
+
+    aristas_verificadas = 0
+    violaciones = 0
+    for u, adj in grafo.items():
+        du = dist_activa.get(u, float("inf"))
+        if du == float("inf"):
+            continue
+        for v, w in adj.items():
+            aristas_verificadas += 1
+            if dist_activa.get(v, float("inf")) > du + w + 1e-6:
+                violaciones += 1
+
+    certificado = {
+        "tipo": "optimalidad",
+        "valido": valido_mat,
+        "origen_cero": abs(dist_activa.get(origen, float("inf"))) <= 1e-6,
+        "aristas_verificadas": aristas_verificadas,
+        "violaciones_relajacion": violaciones,
+        "consistencia_networkx": dif_ok,
+        "mensaje": (
+            f"Verificadas {aristas_verificadas} aristas alcanzables con {violaciones} violaciones de relajación."
+        ),
+    }
+
+    comparativa = None
+    if ruta_optima and isinstance(distancia_destino, (int, float)) and origen != destino and len(grafo) <= 12:
+        alternativas: List[Tuple[float, List[str]]] = []
+        try:
+            for idx, camino in enumerate(nx.all_simple_paths(g_nx, origen, destino)):
+                if idx >= 300:
+                    break
+                camino_str = [str(x) for x in camino]
+                if camino_str == ruta_optima:
+                    continue
+                costo = sum(grafo[camino_str[i]][camino_str[i + 1]] for i in range(len(camino_str) - 1))
+                alternativas.append((round(costo, 4), camino_str))
+        except Exception:
+            alternativas = []
+
+        if alternativas:
+            alternativas.sort(key=lambda par: par[0])
+            alt_costo, alt_ruta = alternativas[0]
+            ahorro = round(alt_costo - float(distancia_destino), 4)
+            pct = round((ahorro / alt_costo) * 100.0, 1) if alt_costo > 0 else None
+            comparativa = {
+                "alternativa_ruta": alt_ruta,
+                "alternativa_costo": alt_costo,
+                "ahorro": ahorro,
+                "ahorro_pct": pct,
+            }
+
+    return certificado, comparativa
+
+
+def _construir_tramos_ruta(
+    grafo: Dict[str, Dict[str, float]], ruta: Optional[List[str]]
+) -> List[Dict[str, Any]]:
+    """Convierte una secuencia de nodos en una lista de tramos con su peso."""
+    if not ruta or len(ruta) < 2:
+        return []
+    tramos: List[Dict[str, Any]] = []
+    for i in range(len(ruta) - 1):
+        u, v = ruta[i], ruta[i + 1]
+        tramos.append({"desde": u, "hasta": v, "peso": round(grafo[u][v], 4)})
+    return tramos
+
+
+def _auditar_grafo_libre(
+    aristas_texto: str, origen: str, destino: str = "", unidad: str = "km"
+) -> Dict[str, Any]:
+    """Calcula la ruta óptima punto a punto, selecciona el motor y valida en tiempo real."""
     grafo, err = _parsear_aristas(aristas_texto)
     if err:
         return {"error": err}
 
-    origen = (origen or "").strip() or next(iter(grafo.keys()))
-    if origen not in grafo:
-        return {"error": f"El nodo origen '{origen}' no existe en el grafo."}
+    nodos_lista = list(grafo.keys())
+    origen = (origen or "").strip()
+    if not origen or origen not in grafo:
+        origen = nodos_lista[0]
 
     tiene_negativos = any(w < 0 for adj in grafo.values() for w in adj.values())
     num_aristas = sum(len(adj) for adj in grafo.values())
@@ -179,43 +534,75 @@ def _auditar_grafo_libre(aristas_texto: str, origen: str) -> Dict[str, Any]:
     except nx.NetworkXUnbounded:
         ciclo_negativo_real = True
 
-    # 2. Ejecutar Bellman-Ford y Dijkstra reales
+    # 2. Ejecutar Bellman-Ford y Dijkstra reales midiendo tiempo en ms
     dist_bf: Dict[Any, float] = {}
     prev_bf: Dict[Any, Any] = {}
     bf_ciclo_detectado = False
     bf_ok = False
     bf_msg = ""
+    t0 = time.perf_counter()
     try:
         dist_bf, prev_bf = bellman_ford(grafo, origen)
         bf_ok, bf_msg = validar_ruta_y_relajacion(grafo, origen, dist_bf, prev_bf)
     except NegativeCycleError as exc:
         bf_ciclo_detectado = True
         bf_msg = str(exc)
+    tiempo_bf_ms = round((time.perf_counter() - t0) * 1000.0, 4)
 
     dist_dj: Dict[Any, float] = {}
     prev_dj: Dict[Any, Any] = {}
     dj_peso_neg_rechazado = False
     dj_ok = False
     dj_msg = ""
+    t1 = time.perf_counter()
     try:
         dist_dj, prev_dj = dijkstra(grafo, origen)
         dj_ok, dj_msg = validar_ruta_y_relajacion(grafo, origen, dist_dj, prev_dj)
     except NegativeWeightError as exc:
         dj_peso_neg_rechazado = True
         dj_msg = str(exc)
+    tiempo_dj_ms = round((time.perf_counter() - t1) * 1000.0, 4)
 
-    # 3. Construir y evaluar hipótesis en vivo
+    # Selección automática del motor óptimo
+    motor_activo = "Bellman-Ford" if tiene_negativos else "Dijkstra"
+    motor_razon = (
+        "Se detectaron tramos con crédito/peso negativo; Bellman-Ford garantiza el óptimo y protege contra ciclos negativos."
+        if tiene_negativos
+        else "Todos los tramos tienen costo no negativo; Dijkstra calcula el óptimo con complejidad O((V + E) log V)."
+    )
+    dist_activa = dist_bf if tiene_negativos else dist_dj
+    prev_activa = prev_bf if tiene_negativos else prev_dj
+    tiempo_activo_ms = tiempo_bf_ms if tiene_negativos else tiempo_dj_ms
+
+    # Resolver destino por defecto si no fue especificado o ya no existe
+    destino = (destino or "").strip()
+    if not destino or destino not in grafo:
+        alcanzables = [
+            (n, dist_activa.get(n, float("inf")))
+            for n in nodos_lista
+            if n != origen and dist_activa.get(n, float("inf")) != float("inf")
+        ]
+        if alcanzables:
+            destino = max(alcanzables, key=lambda par: par[1])[0]
+        else:
+            destino = nodos_lista[-1]
+
+    # 3. Construir hipótesis y consistencia diferencial
     h1_ok = (bf_ciclo_detectado == ciclo_negativo_real) and (ciclo_negativo_real or bf_ok)
     h2_ok = dj_peso_neg_rechazado if tiene_negativos else (not dj_peso_neg_rechazado and dj_ok)
 
     dif_ok = True
-    dif_detalle = "Coincide con NetworkX (tolerancia 1e-5)."
+    dif_detalle = "Coincide 100% con la referencia independiente NetworkX."
     if ciclo_negativo_real:
         dif_ok = bf_ciclo_detectado
-        dif_detalle = "NetworkX y Bellman-Ford coinciden en ciclo negativo alcanzable." if dif_ok else "Discrepancia en detección de ciclo negativo."
+        dif_detalle = (
+            "Ciclo negativo alcanzable confirmado por Bellman-Ford y NetworkX."
+            if dif_ok
+            else "Discrepancia en detección de ciclo negativo."
+        )
     else:
         for u in grafo:
-            d_val = dist_bf.get(u, float("inf"))
+            d_val = dist_activa.get(u, float("inf"))
             if d_val == float("inf"):
                 if u in dist_nx:
                     dif_ok = False
@@ -228,73 +615,81 @@ def _auditar_grafo_libre(aristas_texto: str, origen: str) -> Dict[str, Any]:
 
     hipotesis = [
         {
-            "id": "H1",
-            "enunciado": (
-                "Ciclo negativo alcanzable esperado: Bellman-Ford debe lanzar NegativeCycleError."
-                if ciclo_negativo_real
-                else "Grafo sin ciclos negativos alcanzables: Bellman-Ford debe pasar validar_ruta_y_relajacion."
-            ),
-            "aceptada": h1_ok,
-            "evidencia": bf_msg,
+            "id": "Motor Activo",
+            "enunciado": f"{motor_activo} — {motor_razon}",
+            "aceptada": (not bf_ciclo_detectado) if tiene_negativos else dj_ok,
+            "evidencia": bf_msg if tiene_negativos else dj_msg,
         },
         {
-            "id": "H2",
-            "enunciado": (
-                "Aristas negativas presentes: Dijkstra debe rechazar la entrada con NegativeWeightError."
-                if tiene_negativos
-                else "Pesos no negativos: Dijkstra debe ser válido y coincidir con el óptimo."
-            ),
-            "aceptada": h2_ok,
-            "evidencia": dj_msg,
+            "id": "Validación Matemática",
+            "enunciado": "Cota de relajación y optimalidad de predecesores verificada.",
+            "aceptada": h1_ok and h2_ok,
+            "evidencia": bf_msg if tiene_negativos else dj_msg,
         },
         {
-            "id": "H3",
-            "enunciado": "Consistencia diferencial: la salida debe coincidir con la referencia independiente NetworkX.",
+            "id": "Contraste NetworkX",
+            "enunciado": "Consistencia exacta contra biblioteca independiente NetworkX.",
             "aceptada": dif_ok,
             "evidencia": dif_detalle,
         },
     ]
 
-    # 4. Evaluar los 6 mutantes en este grafo personalizado
-    esc_temp = {
-        "id": "GRAFO_PERSONALIZADO",
-        "familia": "Entrada en tiempo real",
-        "grafo": grafo,
-        "origen": origen,
-        "aplica_a": ["Dijkstra", "Bellman-Ford"],
-        "espera_error_por_alg": {
-            "Dijkstra": "NegativeWeightError" if tiene_negativos else None,
-            "Bellman-Ford": "NegativeCycleError" if ciclo_negativo_real else None,
-        },
-    }
-    mutantes_res = []
-    for m in MUTANTES:
-        fallo, motivo = _evaluar_funcion_en_escenario(m["fn"], m["algoritmo"], esc_temp)
-        mutantes_res.append(
-            {
-                "id": m["id"],
-                "algoritmo": m["algoritmo"],
-                "error": m["error"],
-                "clasificacion": "VP" if fallo else "FN",
-                "motivo": motivo,
-            }
-        )
+    # 4. Ruta punto a punto (Origen -> Destino) y tabla completa de rutas
+    ruta_optima: Optional[List[str]] = None
+    distancia_destino: Any = None
+    ruta_tramos: List[Dict[str, Any]] = []
+    aristas_ruta_optima: List[List[str]] = []
+    rutas_desde_origen: List[Dict[str, Any]] = []
 
-    vp_count = sum(1 for r in mutantes_res if r["clasificacion"] == "VP")
-    hipotesis.append(
-        {
-            "id": "H4",
-            "enunciado": f"Capacidad discriminante del grafo ingresado frente al banco de {len(MUTANTES)} mutantes.",
-            "aceptada": vp_count == len(MUTANTES),
-            "evidencia": f"Atrapó {vp_count}/{len(MUTANTES)} mutantes (FN={len(MUTANTES) - vp_count}).",
-        }
+    if not ciclo_negativo_real and dist_activa:
+        ruta_raw = reconstruir_ruta(prev_activa, origen, destino)
+        if ruta_raw is not None:
+            ruta_optima = [str(n) for n in ruta_raw]
+            ruta_tramos = _construir_tramos_ruta(grafo, ruta_optima)
+            aristas_ruta_optima = [[t["desde"], t["hasta"]] for t in ruta_tramos]
+        d_dest = dist_activa.get(destino, float("inf"))
+        distancia_destino = "inf" if d_dest == float("inf") else round(d_dest, 4)
+
+        for n in nodos_lista:
+            d_n = dist_activa.get(n, float("inf"))
+            r_n = reconstruir_ruta(prev_activa, origen, n)
+            rutas_desde_origen.append(
+                {
+                    "destino": str(n),
+                    "alcanzable": d_n != float("inf"),
+                    "distancia": "inf" if d_n == float("inf") else round(d_n, 4),
+                    "saltos": (len(r_n) - 1) if r_n else None,
+                    "ruta": [str(x) for x in r_n] if r_n else [],
+                }
+            )
+
+    unidad_limpia = (unidad or "km").strip() or "km"
+    certificado_mat, comparativa_decision = _construir_certificado_y_decision(
+        grafo,
+        g_nx,
+        origen,
+        destino,
+        dist_activa,
+        ruta_optima,
+        distancia_destino,
+        ciclo_negativo_real,
+        h1_ok and h2_ok,
+        dif_ok,
     )
-
-    aristas_camino: List[List[str]] = []
-    if not ciclo_negativo_real and prev_bf:
-        for nodo, p in prev_bf.items():
-            if p is not None and dist_bf.get(nodo, float("inf")) != float("inf"):
-                aristas_camino.append([str(p), str(nodo)])
+    aristas_camino = (
+        _aristas_arbol(dist_activa, prev_activa)
+        if not ciclo_negativo_real and prev_activa
+        else []
+    )
+    traza_pasos = _trazar_pasos_algoritmo(
+        grafo,
+        origen,
+        destino,
+        motor_activo,
+        unidad_limpia,
+        ruta_optima,
+        ciclo_negativo_real,
+    )
 
     aristas_error = [
         [str(u), str(v)]
@@ -305,7 +700,24 @@ def _auditar_grafo_libre(aristas_texto: str, origen: str) -> Dict[str, Any]:
 
     return {
         "grafo": grafo,
+        "nodos": nodos_lista,
         "origen": origen,
+        "destino": destino,
+        "unidad": unidad_limpia,
+        "motor_activo": motor_activo,
+        "motor_razon": motor_razon,
+        "tiempo_activo_ms": tiempo_activo_ms,
+        "tiempo_dj_ms": tiempo_dj_ms,
+        "tiempo_bf_ms": tiempo_bf_ms,
+        "dj_rechazado": dj_peso_neg_rechazado,
+        "ruta_optima": ruta_optima,
+        "distancia_destino": distancia_destino,
+        "ruta_tramos": ruta_tramos,
+        "aristas_ruta_optima": aristas_ruta_optima,
+        "rutas_desde_origen": rutas_desde_origen,
+        "traza_pasos": traza_pasos,
+        "certificado_matematico": certificado_mat,
+        "comparativa_decision": comparativa_decision,
         "resumen_grafo": {
             "vertices": len(grafo),
             "aristas": num_aristas,
@@ -313,11 +725,8 @@ def _auditar_grafo_libre(aristas_texto: str, origen: str) -> Dict[str, Any]:
             "ciclo_negativo_real": ciclo_negativo_real,
         },
         "hipotesis": hipotesis,
-        "mutantes": mutantes_res,
-        "vp": vp_count,
-        "fn": len(MUTANTES) - vp_count,
-        "distancias": _serializar_dist(dist_bf) if not ciclo_negativo_real else {},
-        "predecesores": {str(k): (None if v is None else str(v)) for k, v in prev_bf.items()} if not ciclo_negativo_real else {},
+        "distancias": _serializar_dist(dist_activa) if not ciclo_negativo_real else {},
+        "predecesores": {str(k): (None if v is None else str(v)) for k, v in prev_activa.items()} if not ciclo_negativo_real else {},
         "aristas_camino": aristas_camino,
         "aristas_error": aristas_error if ciclo_negativo_real else [],
     }
@@ -391,6 +800,8 @@ class AuditoriaHandler(BaseHTTPRequestHandler):
             res = _auditar_grafo_libre(
                 payload.get("aristas_texto", ""),
                 payload.get("origen", ""),
+                payload.get("destino", ""),
+                payload.get("unidad", "km"),
             )
             self._send_json(res)
         elif self.path == "/api/pytest":
