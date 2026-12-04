@@ -30,7 +30,7 @@ SEMAFORO_IA = "ambar"
 
 
 def _escenarios_iteracion_1() -> List[Dict[str, Any]]:
-    """Escenarios iniciales propuestos en la Iteración 1."""
+    """Escenarios iniciales propuestos en la Iteración 1 (base del prototipo v0.1)."""
     return [
         {
             "id": "E1_GRAFO_BASE",
@@ -89,7 +89,7 @@ def _escenarios_iteracion_1() -> List[Dict[str, Any]]:
 
 
 def _escenarios_iteracion_2() -> List[Dict[str, Any]]:
-    """Escenarios refinados (Iteración 2): añade caso adverso de cadena inversa y peso cero."""
+    """Escenarios refinados (Iteración 2): añade caso adverso de cadena inversa y ciclo de suma cero."""
     escenarios = list(_escenarios_iteracion_1())
     escenarios.extend(
         [
@@ -130,7 +130,7 @@ def _evaluar_funcion_en_escenario(
     algoritmo: str,
     escenario: Dict[str, Any],
 ) -> Tuple[bool, str]:
-    """Evalúa una función (correcta o mutante) en un escenario usando validadores deterministas.
+    """Evalúa una función (correcta o mutante) con validadores deterministas e invariantes.
 
     Retorna (fallo_detectado, detalle).
     """
@@ -158,9 +158,9 @@ def _evaluar_funcion_en_escenario(
 
     ok, msg = validar_ruta_y_relajacion(grafo, origen, dist, prev)
     if not ok:
-        return True, msg
+        return True, f"Validador determinista rechazó salida: {msg}"
 
-    # Contraste diferencial contra la implementación de referencia correspondiente
+    # Comprobación diferencial auxiliar contra referencia del mismo algoritmo
     ref_fn = dijkstra if algoritmo == "Dijkstra" else bellman_ford
     dist_ref, _ = ref_fn(grafo, origen)
     for nodo in dist_ref:
@@ -190,11 +190,11 @@ def _evaluar_implementaciones_base(escenarios: List[Dict[str, Any]]) -> Dict[str
                 fallos.append({"escenario": esc["id"], "motivo": msg})
         detalle[nombre] = {
             "valido": len(fallos) == 0,
+            "detalle": "Válido en todos los escenarios aplicables." if len(fallos) == 0 else "; ".join(f["motivo"] for f in fallos),
             "falsos_positivos": len(fallos),
             "fallos": fallos,
         }
 
-    # Verificación explícita del validador de ciclos negativos en caso conocido
     ok_ciclo, msg_ciclo = validar_ciclo_negativo(
         {"A": {"B": 1.0}, "B": {"C": -4.0}, "C": {"B": -1.0}},
         ["B", "C", "B"],
@@ -265,6 +265,11 @@ def _construir_registro_iteracion(
     fn = len(resultados_mutantes) - vp
     fp = base_res["fp"]
 
+    alg_base_normalizado = {
+        "dijkstra": base_res["detalle"].get("Dijkstra", {}),
+        "bellman_ford": base_res["detalle"].get("Bellman-Ford", {}),
+    }
+
     return {
         "timestamp_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
         "iteracion": iteracion,
@@ -280,7 +285,7 @@ def _construir_registro_iteracion(
             },
             "ejecutor": entorno_aislado,
             "evaluador": {
-                "algoritmos_base": base_res["detalle"],
+                "algoritmos_base": alg_base_normalizado,
                 "validador_ciclo": base_res["validador_ciclo"],
                 "mutantes": {
                     "total": len(MUTANTES),
@@ -296,6 +301,7 @@ def _construir_registro_iteracion(
                 "decision": decision_humana,
             },
         },
+        "base": alg_base_normalizado,
         "mutantes": {
             "total": len(MUTANTES),
             "vp": vp,
@@ -342,8 +348,9 @@ def ejecutar_ciclo(
     )
 
     with open(ruta_log, "w", encoding="utf-8") as fh:
-        fh.write(json.dumps(reg_1, ensure_ascii=False) + "\n")
-        fh.write(json.dumps(reg_2, ensure_ascii=False) + "\n")
+        f1 = json.dumps(reg_1, ensure_ascii=False)
+        f2 = json.dumps(reg_2, ensure_ascii=False)
+        fh.write(f1 + "\n" + f2 + "\n")
 
     resumen_final = dict(reg_2)
     resumen_final["iteraciones"] = [reg_1, reg_2]
