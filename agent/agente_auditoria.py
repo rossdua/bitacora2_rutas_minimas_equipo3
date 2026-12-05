@@ -327,8 +327,9 @@ def ejecutar_ciclo(
         escenarios=_escenarios_iteracion_1(),
         criterio_parada="Detener cuando iteraciones >= 2, FN == 0 en mutantes y FP == 0 en base.",
         decision_humana=(
-            "Hipótesis parcialmente refutada: M1_BF_SUTIL_V_MENOS_2 sobrevivió (FN=1) porque "
-            "E1_GRAFO_BASE converge en < V-1 pasadas. Se ordena generar escenario adverso de cadena inversa."
+            "En esta corrida se obtuvieron VP=6/6, FP=0 y FN=0 (M1_BF_SUTIL_V_MENOS_2 fue atrapado en E4_CICLO_NEGATIVO). "
+            "Sin embargo, en grafos sin ciclos negativos (E1_GRAFO_BASE) M1 pasa desapercibido y el criterio exige iteraciones >= 2; "
+            "se ordena generar el escenario adverso de cadena inversa (E5) y ciclo de suma cero (E6)."
         ),
     )
 
